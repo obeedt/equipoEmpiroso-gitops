@@ -44,5 +44,6 @@ Más detalle en [`docs/02-argocd.md`](../docs/02-argocd.md),
 [`docs/03-ingress-y-almacenamiento.md`](../docs/03-ingress-y-almacenamiento.md),
 [`docs/04-postgresql.md`](../docs/04-postgresql.md),
 [`docs/05-microservicios.md`](../docs/05-microservicios.md),
-[`docs/06-tekton.md`](../docs/06-tekton.md) y
-[`docs/07-monitoreo-y-alertas.md`](../docs/07-monitoreo-y-alertas.md).
+[`docs/06-tekton.md`](../docs/06-tekton.md),
+[`docs/07-monitoreo-y-alertas.md`](../docs/07-monitoreo-y-alertas.md) y
+[`docs/08-logs-y-trazas.md`](../docs/08-logs-y-trazas.md).

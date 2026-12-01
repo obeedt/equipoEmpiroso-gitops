@@ -43,3 +43,6 @@ Los servicios envían sus trazas con `OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger.
 
 OpenSearch corre sin su plugin de seguridad; activarlo es la primera de las
 [mejoras siguientes](../docs/mejoras.md).
+
+Documentación completa de la etapa:
+[`docs/08-logs-y-trazas.md`](../docs/08-logs-y-trazas.md).

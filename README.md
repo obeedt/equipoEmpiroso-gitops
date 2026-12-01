@@ -32,7 +32,7 @@ El código de los microservicios y el pipeline de Tekton están en
 | 5 · Microservicios de la tienda | ✅ Listo · [documentación](docs/05-microservicios.md) |
 | 6 · CI con Tekton (webhook por Tailscale Funnel) | ✅ Listo · [documentación](docs/06-tekton.md) |
 | 7 · Monitoreo y alertas (Prometheus, Grafana, Telegram) | ✅ Listo · [documentación](docs/07-monitoreo-y-alertas.md) |
-| 8 · Logs y trazas (Fluent Bit, OpenSearch, Jaeger) | 🚧 En curso |
+| 8 · Logs y trazas (Fluent Bit, OpenSearch, Jaeger) | ✅ Listo · [documentación](docs/08-logs-y-trazas.md) |
 
 Lo que sigue después de cumplir los rubros: [mejoras siguientes](docs/mejoras.md).
 
