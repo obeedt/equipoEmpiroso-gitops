@@ -208,6 +208,14 @@ plane, y lee los archivos de log de los contenedores (`/var/log/containers`).
 Antes de subirla, la configuración se probó con el propio Fluent Bit
 (`--dry-run`): `configuration test is successful`.
 
+> **Problema que se presentó (1 de diciembre):** durante un rato sin DNS
+> (la laptop, donde corre CoreDNS, se suspendió), Alertmanager no pudo enviar
+> a Telegram y registró los errores con la URL de la API, que incluye el token
+> del bot; esos logs llegaron a `cluster-logs`. Se resolvió revocando el token
+> con @BotFather, cifrando el nuevo con Sealed Secrets, borrando los 237
+> documentos afectados y agregando un filtro Lua en Fluent Bit que reemplaza
+> cualquier token de bot por `bot***` antes de guardarlo.
+
 ---
 
 ## 7. Jaeger
