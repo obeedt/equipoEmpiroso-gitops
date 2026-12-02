@@ -39,6 +39,6 @@ Pequeños ajustes en todo el proyecto antes de entregar:
 
 - Revisar que cada README tenga los comandos actualizados y las URLs correctas.
 - Guardar todas las capturas de `docs/evidencias/` con nombres que digan qué muestran.
-- Diagrama de arquitectura completo (clúster, CI/CD, tienda, observabilidad) para el README principal y la presentación.
+- Llevar el diagrama de arquitectura del README principal a la presentación.
 - Ensayar las 3 demos completas con el guion de cada documento y cronometrarlas.
 - Video de respaldo de la demo (máx. 5 min).

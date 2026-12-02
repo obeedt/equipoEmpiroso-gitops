@@ -35,6 +35,7 @@ Misma estructura en todas las etapas, para que se puedan comparar y revisar:
 
 - **[mejoras.md](mejoras.md)**: lo siguiente que se mejoraría después de cumplir los rubros, y los detalles por pulir.
 - **[evidencias/](evidencias/)**: capturas y archivos que muestran que cada parte funciona.
-- **Diagrama de arquitectura** de la plataforma (pendiente).
+- **Diagrama de arquitectura**, **tabla de versiones** y **cómo reproducir** todo:
+  en el [README principal](../README.md).
 - **Presentación** final en PDF (pendiente).
 - Enlace al **video de respaldo** de la demo (pendiente).
