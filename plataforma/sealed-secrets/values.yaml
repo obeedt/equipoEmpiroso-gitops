@@ -1,0 +1,26 @@
+# Sealed Secrets v0.41.2 · chart sealed-secrets 2.22.0 · Argo CD: apps/sealed-secrets.yaml
+#
+# El controlador guarda la llave privada (Secret "sealed-secrets-key*" en
+# kube-system) y convierte cada SealedSecret de Git en un Secret normal.
+
+# Nombre que kubeseal busca por defecto (kube-system/sealed-secrets-controller):
+# así los comandos no necesitan --controller-name.
+fullnameOverride: sealed-secrets-controller
+
+# Junto a Prometheus y Tekton, en el worker con más memoria libre
+nodeSelector:
+  boletera.io/metricas: "true"
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    memory: 128Mi
+
+rbac:
+  serviceProxier:
+    # El chart deja que CUALQUIER usuario autenticado use el proxy del
+    # controlador. Solo lo usa kubeseal desde k8s-cp, con el usuario admin,
+    # que ya tiene ese permiso: no hace falta abrirlo a todos.
+    bind: false

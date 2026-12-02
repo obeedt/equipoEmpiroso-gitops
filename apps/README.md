@@ -16,6 +16,7 @@ Es el único `kubectl apply` del proyecto, y `root` se excluye a sí misma.
 | [`traefik.yaml`](traefik.yaml) | `traefik` | Ingress controller | chart `traefik` 42.2.0 + `plataforma/traefik/values.yaml` | `traefik` |
 | [`argocd-ingress.yaml`](argocd-ingress.yaml) | `argocd-ingress` | Ingress de la interfaz de Argo CD | `plataforma/argocd-ingress` | `argocd` |
 | [`nfs-csi.yaml`](nfs-csi.yaml) | `nfs-csi` | Driver CSI de NFS | chart `csi-driver-nfs` 4.13.6 + `plataforma/nfs/values.yaml` | `kube-system` |
+| [`sealed-secrets.yaml`](sealed-secrets.yaml) | `sealed-secrets` | Controlador de Sealed Secrets: descifra los Secrets que van cifrados en Git | chart `sealed-secrets` 2.22.0 + `plataforma/sealed-secrets/values.yaml` | `kube-system` |
 | [`storageclasses.yaml`](storageclasses.yaml) | `storageclasses` | StorageClass `nfs` (predeterminado) | `plataforma/storageclasses` | — |
 | [`local-path.yaml`](local-path.yaml) | `local-path` | StorageClass `local-path` | `plataforma/local-path/chart` (v0.0.37) | `local-path-storage` |
 | [`postgres.yaml`](postgres.yaml) | `postgres` | PostgreSQL 18.7 (StatefulSet) | `tienda/postgres` (Kustomize) | `tienda` |
