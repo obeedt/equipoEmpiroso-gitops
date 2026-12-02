@@ -41,6 +41,23 @@ patches:
           nodeSelector:
             boletera.io/metricas: "true"
 
+  # Trazas de Tekton en Jaeger (mejora tomada de la clase 3): cada PipelineRun
+  # y cada TaskRun se ven en Jaeger como una cascada con el tiempo de cada
+  # paso, junto a las trazas de la tienda. Tekton las envía por OTLP/HTTP al
+  # mismo Jaeger que usan los microservicios. Si Jaeger no respondiera, los
+  # pipelines corren igual: solo se pierden sus trazas.
+  - target:
+      kind: ConfigMap
+      name: config-tracing
+    patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: config-tracing
+      data:
+        enabled: "true"
+        endpoint: "http://jaeger.logging.svc:4318/v1/traces"
+
   # El autoescalado del webhook necesita metrics-server, que este clúster no
   # tiene: sin él, el HPA queda en error. El webhook corre con 1 réplica.
   - target:
