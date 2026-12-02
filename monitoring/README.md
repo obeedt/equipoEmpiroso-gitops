@@ -13,7 +13,7 @@ Monitoreo y alertas, en el namespace `monitoring` y en **k8s-w3** (rol
 | [`servicemonitors/`](servicemonitors/) | Un **ServiceMonitor** por microservicio: Prometheus lee su `/metrics` cada 15 s. Además, la plataforma de CI/CD: **PodMonitor** de Argo CD y **ServiceMonitor** del controlador de Tekton |
 | [`reglas/`](reglas/) | **PrometheusRule** con las 6 alertas: microservicio caído, pod reiniciándose, nodo NotReady, disco arriba de 80 % (nodos y NFS), errores 5xx arriba de 5 % y evento con más de 90 % vendido |
 | [`alertmanager/`](alertmanager/) | **AlertmanagerConfig**: envía esas 6 alertas, y su resolución, al grupo de Telegram |
-| [`dashboards/`](dashboards/) | Los dashboards de Grafana en JSON (carpeta "Boletera"): **infraestructura**, **aplicación** y **negocio**, los 3 que pide el proyecto, más **CI/CD** (Argo CD y Tekton) |
+| [`dashboards/`](dashboards/) | Los dashboards de Grafana en JSON (carpeta "Boletera"): **infraestructura**, **aplicación** y **negocio**, los 3 que pide el proyecto, más **CI/CD** (Argo CD y Tekton). En la carpeta "Comunidad", **Node Exporter Full** (ID 1860, revisión 46, sin modificar) |
 
 | Componente | Versión |
 |---|---|

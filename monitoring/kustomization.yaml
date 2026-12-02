@@ -36,3 +36,15 @@ configMapGenerator:
     files: [dashboards/negocio.json]
   - name: dashboard-cicd
     files: [dashboards/cicd.json]
+  # Dashboard de la comunidad "Node Exporter Full" (ID 1860, revisión 46),
+  # el que se importa en la clase 3. Va en Git sin modificar, en lugar de
+  # importarlo a mano: así no se pierde si se reinstala Grafana. Usa su propia
+  # variable de datasource (ds_prometheus), que toma nuestro Prometheus.
+  # Pesa ~470 KB: con la forma normal de aplicar, Kubernetes rechaza objetos
+  # de más de ~256 KB, por eso solo este ConfigMap usa Server-Side Apply.
+  - name: dashboard-node-exporter-full
+    files: [dashboards/node-exporter-full.json]
+    options:
+      annotations:
+        grafana_folder: Comunidad
+        argocd.argoproj.io/sync-options: ServerSideApply=true
