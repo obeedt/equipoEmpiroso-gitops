@@ -39,9 +39,11 @@ kubectl -n tienda create job trafico-$(date +%H%M) --from=cronjob/trafico   # 20
 | Prometheus | http://prometheus.100.103.221.107.nip.io |
 | Alertmanager | http://alertmanager.100.103.221.107.nip.io |
 
-## Secrets (no están en Git)
+## Secrets (cifrados en Git con Sealed Secrets)
 
-Se crean una vez, a mano, en k8s-cp:
+> **Desde la etapa 9 van cifrados en Git** con Sealed Secrets (`secretos/*-sealedsecret.yaml`): con la llave del controlador, Argo CD los crea solos. Los comandos de abajo sirven para crearlos a mano sin la llave; después se cifran con `sellar.sh`. Ver [`docs/09-sealed-secrets.md`](../docs/09-sealed-secrets.md).
+
+Sin la llave, se crean una vez, a mano, en k8s-cp:
 
 ```bash
 # Contraseña de Grafana (usuario admin)

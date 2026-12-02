@@ -166,8 +166,8 @@ Son dos Secrets para aplicar el **mínimo privilegio**: los microservicios nunca
 reciben la contraseña de administrador. No se deben borrar, porque la base
 guarda las contraseñas al inicializarse.
 
-Una mejora posible (punto extra de la rúbrica) es cambiarlos por **Sealed
-Secrets**, que sí pueden ir cifrados en Git.
+En la etapa 9 se pasaron a **Sealed Secrets**: ahora van cifrados en Git, con
+los mismos valores (ver [`09-sealed-secrets.md`](09-sealed-secrets.md)).
 
 ---
 
@@ -444,7 +444,8 @@ El volumen no se tocó (`whenScaled: Retain`) y el pod volvió con todos sus dat
 
 ## 11. Cómo reproducir esta etapa
 
-Con las etapas 1 a 3 listas, en k8s-cp:
+Con las etapas 1 a 3 listas, en k8s-cp. Desde la etapa 9 el paso 1 solo hace
+falta sin la llave de Sealed Secrets ([`09-sealed-secrets.md`](09-sealed-secrets.md), sección 8):
 
 ```bash
 # 1. Secrets (sección 5)

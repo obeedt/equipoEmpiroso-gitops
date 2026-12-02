@@ -543,7 +543,7 @@ dispara `MicroservicioCaido` en 1 minuto.
 Con las etapas 1 a 6 listas:
 
 1. **Bot de Telegram:** crearlo con @BotFather, agregarlo al grupo del equipo y obtener el chat ID (sección 8.1). Poner el chat ID en `monitoring/alertmanager/telegram.yaml`.
-2. **Secrets** en `monitoring`, a mano:
+2. **Secrets** en `monitoring`, a mano. Desde la etapa 9 van cifrados en Git y solo hace falta sin la llave de Sealed Secrets ([`09-sealed-secrets.md`](09-sealed-secrets.md), sección 8):
    ```bash
    read -rsp "Contraseña para Grafana: " P; echo
    kubectl -n monitoring create secret generic grafana-admin \
@@ -577,7 +577,7 @@ Con las etapas 1 a 6 listas:
 | Reglas en PrometheusRule, mínimo 6 | ✅ Las 6 pedidas (sección 7) |
 | Alertmanager → grupo de Telegram con bot propio, `send_resolved: true` | ✅ AlertmanagerConfig |
 | El mensaje indica alerta, severidad, namespace y servicio | ✅ Sección 8.3 |
-| El token del bot en un Secret, nunca en Git | ✅ Secret `telegram-bot` |
+| El token del bot en un Secret, nunca en Git | ✅ Secret `telegram-bot`; desde la etapa 9, en Git solo su versión cifrada (SealedSecret) |
 | **Verificación:** la falla provocada llega a Telegram con severidad y servicio, y llega el resuelto | ✅ Prueba de la sección 13.2 |
 
 ---

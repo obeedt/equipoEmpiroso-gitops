@@ -53,10 +53,12 @@ Los scripts de `init/` solo corren **la primera vez**, con el volumen vacío.
 Los cambios de esquema posteriores se hacen con migraciones (`ALTER TABLE ...`)
 y se registran en la tabla `esquema_version`.
 
-### Secrets (no están en Git)
+### Secrets (cifrados en Git con Sealed Secrets)
 
-Se crean **una vez**, a mano, antes de que Argo CD despliegue PostgreSQL. Las
-contraseñas se generan al azar y nunca se muestran:
+> **Desde la etapa 9 van cifrados en Git** con Sealed Secrets (`postgres/*-sealedsecret.yaml`): con la llave del controlador, Argo CD los crea solos. Los comandos de abajo sirven para crearlos a mano sin la llave; después se cifran con `sellar.sh`. Ver [`docs/09-sealed-secrets.md`](../docs/09-sealed-secrets.md).
+
+Sin la llave, se crean **una vez**, a mano, antes de que Argo CD despliegue
+PostgreSQL. Las contraseñas se generan al azar y nunca se muestran:
 
 ```bash
 kubectl -n tienda create secret generic postgres-admin \

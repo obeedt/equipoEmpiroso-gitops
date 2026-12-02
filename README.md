@@ -27,7 +27,7 @@ flowchart TB
         end
         subgraph w1["k8s-w1 · rol app"]
             traefik["Traefik · Ingress"]
-            argocd["Argo CD<br/>23 Applications"]
+            argocd["Argo CD<br/>24 Applications"]
             tienda["Tienda<br/>frontend ×2 · svc-eventos ×2<br/>svc-reservaciones · svc-ordenes"]
             pg[("PostgreSQL<br/>StatefulSet")]
         end
@@ -80,7 +80,7 @@ en [`cluster/README.md`](cluster/README.md) y en
 |---|---|
 | [`cluster/`](cluster/) | Instalación del clúster con Ansible (4 nodos, kubeadm, Flannel sobre Tailscale) y su documentación |
 | [`apps/`](apps/) | Applications de Argo CD (patrón app-of-apps) |
-| [`plataforma/`](plataforma/) | Argo CD, Ingress controller, StorageClasses, namespaces y Tekton |
+| [`plataforma/`](plataforma/) | Argo CD, Ingress controller, StorageClasses, namespaces, Tekton y Sealed Secrets |
 | [`tienda/`](tienda/) | Microservicios de la boletera, la base de datos PostgreSQL y el generador de tráfico |
 | [`monitoring/`](monitoring/) | Prometheus, Grafana, dashboards, alertas y Telegram |
 | [`logging/`](logging/) | Logs centralizados y trazas (OpenSearch, Fluent Bit, Jaeger) |
@@ -103,6 +103,7 @@ documento de su etapa.
 | | Traefik | v3.7.17 (chart 42.2.0) | [`apps/traefik.yaml`](apps/traefik.yaml) |
 | | csi-driver-nfs | chart 4.13.6 | [`apps/nfs-csi.yaml`](apps/nfs-csi.yaml) |
 | | local-path-provisioner | v0.0.37 | [`plataforma/local-path/`](plataforma/local-path/) |
+| | Sealed Secrets (controlador y `kubeseal`) | v0.41.2 (chart 2.22.0) | [`apps/sealed-secrets.yaml`](apps/sealed-secrets.yaml) |
 | **CI** | Tekton Pipelines | v1.18.0 (LTS) | [`plataforma/tekton/`](plataforma/tekton/) |
 | | Tekton Triggers | v0.37.2 (LTS) | ídem |
 | | Tekton Dashboard | v0.74.0 (LTS) | ídem |
@@ -175,13 +176,22 @@ kubectl apply -f apps/root.yaml
 repo app. Contraseña inicial de Argo CD:
 `kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d`.
 
-### 4. Secrets (no están en Git)
+### 4. Secrets (cifrados con Sealed Secrets)
 
-Cuando existan los namespaces, se crean los 7 Secrets. Cada valor se escribe
-con `read -s` o se genera al azar, para que no quede en el historial ni en
-pantalla. Los comandos exactos están en:
+Los 7 Secrets ya están en Git como **SealedSecrets**: cifrados, y solo el
+controlador del clúster los puede descifrar. En Git no hay ningún Secret real.
 
-| Namespace | Secrets | Comandos |
+- **Con el respaldo de la llave privada** (se guarda fuera de Git), basta con
+  restaurarla; Argo CD y el controlador crean los 7 Secrets solos:
+  ```bash
+  kubectl apply -f llave-sealed-secrets.yaml
+  kubectl -n kube-system delete pod -l app.kubernetes.io/name=sealed-secrets
+  ```
+- **Sin la llave** (u otras cuentas), se crean a mano con los comandos de la
+  tabla y se vuelven a cifrar con `plataforma/sealed-secrets/sellar.sh`, como
+  explica [`docs/09-sealed-secrets.md`](docs/09-sealed-secrets.md), sección 8.
+
+| Namespace | Secrets | Comandos para crearlos a mano |
 |---|---|---|
 | `tienda` | `postgres-admin`, `postgres-app` | [`tienda/README.md`](tienda/README.md) |
 | `monitoring` | `grafana-admin`, `telegram-bot` | [`monitoring/README.md`](monitoring/README.md) |
@@ -205,7 +215,7 @@ Detalle y justificación en [`docs/06-tekton.md`](docs/06-tekton.md), sección 7
 
 ```bash
 kubectl get nodes                                   # 4 Ready
-kubectl -n argocd get applications                  # 23 Synced / Healthy
+kubectl -n argocd get applications                  # 24 Synced / Healthy
 kubectl get pvc -A                                  # todos Bound
 kubectl -n tienda get deploy,sts                    # frontend 2/2, svc-eventos 2/2, postgres 1/1
 kubectl -n ci get pipelineruns                      # tras un push al repo app: Succeeded
@@ -228,6 +238,7 @@ enciende como explica [`tienda/README.md`](tienda/README.md#generador-de-tráfic
 | 6 · CI con Tekton (webhook por Tailscale Funnel) | ✅ Listo · [documentación](docs/06-tekton.md) |
 | 7 · Monitoreo y alertas (Prometheus, Grafana, Telegram) | ✅ Listo · [documentación](docs/07-monitoreo-y-alertas.md) |
 | 8 · Logs y trazas (Fluent Bit, OpenSearch, Jaeger) | ✅ Listo · [documentación](docs/08-logs-y-trazas.md) |
+| 9 · Sealed Secrets: los Secrets cifrados en Git (punto extra) | ✅ Listo · [documentación](docs/09-sealed-secrets.md) |
 
 Lo que sigue después de cumplir los rubros: [mejoras siguientes](docs/mejoras.md).
 

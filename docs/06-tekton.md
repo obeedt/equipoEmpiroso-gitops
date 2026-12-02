@@ -462,7 +462,7 @@ Con las etapas 1 a 5 listas:
 2. **Crear los tokens:**
    - En Docker Hub, *Personal access token* con permiso Read & Write.
    - En GitHub, token *fine-grained* solo para `equipoEmpiroso-gitops`, con *Contents: Read and write*.
-3. **Crear los 3 Secrets** en el namespace `ci`, con los comandos de `equipoEmpiroso-app/tekton/README.md`.
+3. **Crear los 3 Secrets** en el namespace `ci`, con los comandos de `equipoEmpiroso-app/tekton/README.md`. Desde la etapa 9 van cifrados en Git y solo hace falta sin la llave de Sealed Secrets ([`09-sealed-secrets.md`](09-sealed-secrets.md), sección 8).
 4. **Primera ejecución manual:** `kubectl create -f tekton/manual/ejecutar-todo.yaml`.
 5. **Funnel** en k8s-w3: `sudo tailscale funnel --bg --https=443 http://127.0.0.1:30880`.
 6. **Webhook en GitHub:** *equipoEmpiroso-app → Settings → Webhooks*, con estos valores:

@@ -12,7 +12,6 @@ una dice qué cambia y en qué parte del repositorio.
 | **Login en Prometheus, Alertmanager y Jaeger UI** | Hoy no tienen usuario: se protegen solo porque se abren desde la tailnet. Un *middleware* `basicAuth` de Traefik, con el usuario en un Secret, les pondría login sin cambiarlos. | Ingress de `monitoring` y `logging` |
 | **NetworkPolicies** | Que cada namespace solo acepte las conexiones que necesita, por ejemplo PostgreSQL solo desde los 3 servicios. Flannel no aplica NetworkPolicies, así que antes hay que agregar un componente que sí lo haga sin chocar con Tailscale. | `cluster/` y un `networkpolicy.yaml` por namespace |
 | **HTTPS en los Ingress** | Certificados para `*.nip.io` o nombres de la tailnet con su certificado automático. | `plataforma/traefik` |
-| **Sealed Secrets** *(punto extra)* | Los Secrets que hoy se crean a mano (tokens, contraseñas) se guardarían cifrados en Git y Argo CD los aplicaría como todo lo demás. | `plataforma/sealed-secrets` + un `*-sealed.yaml` por Secret |
 
 ## 2. Operación
 
