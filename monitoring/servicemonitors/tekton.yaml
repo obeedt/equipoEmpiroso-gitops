@@ -1,0 +1,21 @@
+# Prometheus lee las métricas del controlador de Tekton (mejora tomada de la
+# clase 3): PipelineRuns y TaskRuns por estado, en curso y su duración.
+# Nombres de Tekton 1.18: tekton_pipelines_controller_pipelinerun_total,
+# …_pipelinerun_duration_seconds, …_pipelinerun_taskrun_duration_seconds…
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: tekton-pipelines-controller
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: boletera
+spec:
+  namespaceSelector:
+    matchNames: [tekton-pipelines]
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: controller
+      app.kubernetes.io/part-of: tekton-pipelines
+  endpoints:
+    - port: http-metrics
+      interval: 30s

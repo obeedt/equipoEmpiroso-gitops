@@ -1,0 +1,25 @@
+# Prometheus lee las métricas de Argo CD (mejora tomada de la clase 3).
+# PodMonitor y no ServiceMonitor: Argo CD se instaló con Helm a mano y su
+# chart no crea Services de métricas, pero cada pod ya publica su puerto
+# "metrics". Así no hay que tocar la instalación de Argo CD.
+#   application-controller :8082  estado de cada Application, syncs, reconciliaciones
+#   repo-server            :8084  consultas a Git
+#   server                 :8083  la API y la interfaz web
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: argocd
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: boletera
+spec:
+  namespaceSelector:
+    matchNames: [argocd]
+  selector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: [argocd-application-controller, argocd-repo-server, argocd-server]
+  podMetricsEndpoints:
+    - port: metrics
+      interval: 30s

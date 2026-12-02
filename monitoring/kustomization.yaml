@@ -10,6 +10,9 @@ resources:
   - servicemonitors/svc-eventos.yaml
   - servicemonitors/svc-reservaciones.yaml
   - servicemonitors/svc-ordenes.yaml
+  # La plataforma de CI/CD (mejora tomada de la clase 3)
+  - servicemonitors/argocd.yaml
+  - servicemonitors/tekton.yaml
   - reglas/boletera.yaml
   - alertmanager/telegram.yaml
 
@@ -31,3 +34,5 @@ configMapGenerator:
     files: [dashboards/aplicacion.json]
   - name: dashboard-negocio
     files: [dashboards/negocio.json]
+  - name: dashboard-cicd
+    files: [dashboards/cicd.json]
