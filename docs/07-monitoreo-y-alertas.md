@@ -29,10 +29,11 @@ Telegram y los dashboards en JSON. El token del bot está en un Secret, no en Gi
 9. [Los 3 dashboards](#9-los-3-dashboards)
 10. [Generador de tráfico](#10-generador-de-tráfico)
 11. [Configuración de los servicios con hash](#11-configuración-de-los-servicios-con-hash)
-12. [Verificación y prueba de falla](#12-verificación-y-prueba-de-falla)
-13. [Cómo reproducir esta etapa](#13-cómo-reproducir-esta-etapa)
-14. [Rubros cubiertos](#14-rubros-cubiertos)
-15. [Evidencias](#15-evidencias)
+12. [Añadidos de la clase 3: Argo CD, Tekton y Node Exporter Full](#12-añadidos-de-la-clase-3-argo-cd-tekton-y-node-exporter-full)
+13. [Verificación y prueba de falla](#13-verificación-y-prueba-de-falla)
+14. [Cómo reproducir esta etapa](#14-cómo-reproducir-esta-etapa)
+15. [Rubros cubiertos](#15-rubros-cubiertos)
+16. [Evidencias](#16-evidencias)
 
 ---
 
@@ -56,11 +57,11 @@ kps-prometheus-node-exporter-… (×4)       1/1  Running  k8s-cp, k8s-w1, k8s-w
 
 | Qué | Resultado |
 |---|---|
-| Targets de Prometheus | ✅ **32 en UP**, ninguno DOWN. Incluye las 6 réplicas de la tienda (frontend ×2, svc-eventos ×2, svc-reservaciones, svc-ordenes) |
+| Targets de Prometheus | ✅ **36 en UP**, ninguno DOWN. Incluye las 6 réplicas de la tienda (frontend ×2, svc-eventos ×2, svc-reservaciones, svc-ordenes), 3 de Argo CD y 1 de Tekton |
 | Reglas | ✅ 226 cargadas, 0 con error. Las **6 de la boletera** más las del chart |
-| Dashboards | ✅ 3 en la carpeta **Boletera** de Grafana, con datos reales |
+| Dashboards | ✅ Los 3 que pide el proyecto en la carpeta **Boletera**, con datos reales. Además, **CI/CD** (Argo CD y Tekton) y **Node Exporter Full** (sección 12) |
 | Telegram | ✅ Llegan las alertas y su resolución al grupo del equipo |
-| Prueba de falla | ✅ `ERROR_RATE=0.3` por commit: la alerta `Errores5xxAltos` llegó **7 min** después del commit y el mensaje de resuelta **5 min** después del commit que lo arregló (sección 12) |
+| Prueba de falla | ✅ `ERROR_RATE=0.3` por commit: la alerta `Errores5xxAltos` llegó **7 min** después del commit y el mensaje de resuelta **5 min** después del commit que lo arregló (sección 13) |
 
 Accesos, solo desde la tailnet:
 
@@ -130,7 +131,8 @@ flowchart LR
 | [`monitoring/servicemonitors/`](../monitoring/servicemonitors/) | Un ServiceMonitor por microservicio (sección 6). |
 | [`monitoring/reglas/boletera.yaml`](../monitoring/reglas/boletera.yaml) | PrometheusRule con las 6 alertas (sección 7). |
 | [`monitoring/alertmanager/telegram.yaml`](../monitoring/alertmanager/telegram.yaml) | AlertmanagerConfig: ruta y mensaje de Telegram (sección 8). |
-| [`monitoring/dashboards/`](../monitoring/dashboards/) | `infraestructura.json`, `aplicacion.json` y `negocio.json` (sección 9). |
+| [`monitoring/dashboards/`](../monitoring/dashboards/) | `infraestructura.json`, `aplicacion.json` y `negocio.json` (sección 9); `cicd.json` y `node-exporter-full.json` (sección 12). |
+| [`monitoring/servicemonitors/argocd.yaml`](../monitoring/servicemonitors/argocd.yaml), [`tekton.yaml`](../monitoring/servicemonitors/tekton.yaml) | Métricas de Argo CD y del controlador de Tekton (sección 12). |
 | [`apps/trafico.yaml`](../apps/trafico.yaml) + [`tienda/trafico/`](../tienda/trafico/) | Generador de tráfico, apagado por defecto (sección 10). |
 | `tienda/<servicio>/config.env` | Configuración de cada servicio, en un ConfigMap con hash (sección 11). |
 
@@ -348,6 +350,9 @@ Antes de subirlos, las 37 consultas de los paneles se probaron contra
 Prometheus. Todas son válidas, y las de infraestructura y negocio ya
 devolvían datos.
 
+Además de estos 3, Grafana tiene el dashboard **CI/CD** y el de la comunidad
+**Node Exporter Full**, añadidos a partir de la clase 3 (sección 12).
+
 Decisiones de los paneles:
 
 - Los paneles de tráfico **no cuentan `/health` ni `/metrics`**, igual que las alertas: miden lo que viven los clientes.
@@ -415,9 +420,79 @@ con un commit (`ERROR_RATE`) y mostrar un cambio visible en la demo 1
 
 ---
 
-## 12. Verificación y prueba de falla
+## 12. Añadidos de la clase 3: Argo CD, Tekton y Node Exporter Full
 
-### 12.1 Comandos
+En la clase 3 se vio cómo monitorear también la **plataforma de CI/CD**, con
+dashboards de Argo CD y Tekton, y cómo importar el dashboard de la comunidad
+**1860 (Node Exporter Full)**. Se añadieron al proyecto para la demo y para ver
+en Grafana no solo la tienda, sino también lo que la construye y la despliega.
+Todo entra por Git, como el resto de la plataforma.
+
+### 12.1 Métricas de Argo CD y Tekton
+
+Antes Prometheus no leía ni a Argo CD ni a Tekton. Ahora:
+
+| Archivo | Qué lee | Por qué así |
+|---|---|---|
+| `monitoring/servicemonitors/argocd.yaml` | **PodMonitor** del application-controller (:8082), el repo-server (:8084) y el server (:8083) de Argo CD | Argo CD se instaló a mano con Helm y su chart no crea Services de métricas, pero cada pod ya publica su puerto `metrics`. Un PodMonitor los lee **sin tocar la instalación de Argo CD**. |
+| `monitoring/servicemonitors/tekton.yaml` | **ServiceMonitor** del controlador de Tekton (:9090) | El Service `tekton-pipelines-controller` ya publica el puerto `http-metrics`. |
+
+Prometheus pasó de 32 a **36 targets en UP**: 3 de Argo CD y 1 de Tekton.
+
+Los dashboards de la clase usan nombres de métricas de versiones anteriores.
+Por ejemplo, `tekton_pipelines_controller_pipelinerun_count_total` hoy se llama
+`tekton_pipelines_controller_pipelinerun_total`. Copiados tal cual, se verían
+vacíos. Los nombres se leyeron directo de Argo CD 3.6 y Tekton 1.18 antes de
+escribir las consultas.
+
+### 12.2 Dashboard "Boletera · CI/CD"
+
+`monitoring/dashboards/cicd.json`: 18 paneles, en la carpeta Boletera, con el
+mismo estilo que los otros 3.
+
+| Sección | Qué muestra |
+|---|---|
+| **Argo CD · despliegue (CD)** | Applications, Synced, fuera de sincronía, Healthy, no Healthy y syncs del día. **Tabla con la sincronía y la salud de cada Application**, en colores. Syncs por Application en el tiempo (cada uno es un despliegue). Lo que tarda Argo CD en leer Git y en reconciliar |
+| **Tekton · construcción (CI)** | PipelineRuns exitosos, fallidos y en curso. Duración promedio del pipeline. PipelineRuns por resultado en el tiempo. **Duración promedio de cada Task** (clonar, pruebas, construir…) |
+
+**Comprobado:** las 23 Applications en Synced y Healthy; el sync de
+`monitoring` registrado en "Syncs por Application"; un PipelineRun exitoso de
+18 s, con `clonar` en 10.9 s y `detectar-cambios` en 6.9 s.
+
+Los contadores de Argo CD y Tekton empiezan desde que Prometheus empezó a
+leerlos, y vuelven a cero cuando se reinicia su pod. Los paneles usan
+`increase()`, que toma en cuenta esos reinicios.
+
+**En la demo 1** este dashboard muestra, mientras sucede, el PipelineRun en
+curso y después el sync de la Application que se desplegó.
+
+### 12.3 Node Exporter Full (ID 1860)
+
+`monitoring/dashboards/node-exporter-full.json` es el dashboard de la comunidad
+que se importa en la clase: 137 paneles con CPU, memoria, disco, red y sistema
+de archivos de cada nodo.
+
+| Decisión | Por qué |
+|---|---|
+| **Revisión 46** (31 oct 2026), sin modificar | Versión fija, como todo en el proyecto. Sin cambios, se puede comparar con el original de grafana.com |
+| **Por Git**, no con *Dashboards → Import* | Importado a mano solo vive en la base de Grafana: se pierde si se reinstala, y no queda en el repo |
+| Carpeta **"Comunidad"** | Se distingue de los dashboards propios, que están en "Boletera" |
+| Sin editar el data source | Usa su propia variable (`ds_prometheus`), que toma nuestro Prometheus. Sus variables encuentran `job="node-exporter"` y los 4 nodos (`k8s-cp` … `k8s-w3`) |
+| **Server-Side Apply solo en su ConfigMap** | El JSON pesa 470 KB. Con la forma normal de aplicar, Kubernetes rechaza el ConfigMap (`metadata.annotations: Too long`, límite de 256 KB). La anotación `argocd.argoproj.io/sync-options: ServerSideApply=true` cambia la forma de aplicar solo para este objeto |
+
+### 12.4 Otros temas de la clase y cómo quedaron en el proyecto
+
+| Tema de la clase | En el proyecto |
+|---|---|
+| **Data sources** de Prometheus, Loki y Tempo | Prometheus y Alertmanager ya vienen **provisionados por Git** con kube-prometheus-stack: en *Connections → Data sources* aparecen, y su *Test* sale en verde. Loki y Tempo son el stack de otros proyectos; el nuestro es OpenSearch + Jaeger (etapa 8) |
+| Jaeger como data source de Grafana | Se probó y no se incluyó. Desde **Jaeger 2.21** ya no existe la API que usa el data source de Jaeger de Grafana 13.3: la prueba dio `404 Not Found`. Las trazas se consultan en **Jaeger UI**, como pide el proyecto, con los enlaces log ↔ traza de la etapa 8 |
+| **Cambiar la contraseña** de Grafana | Ya no es la del chart: viene del Secret `grafana-admin` desde la instalación. Conviene **no cambiarla en la interfaz**: el Secret solo se usa la primera vez, y después dejaría de coincidir. Si hay que cambiarla, se actualiza el Secret y se aplica la misma con `grafana-cli admin reset-admin-password` dentro del pod |
+| **Importar un dashboard** | El 1860 está por Git (sección 12.3). Importar a mano sigue sirviendo para probar uno nuevo; si se queda, se exporta su JSON a `monitoring/dashboards/` |
+
+
+## 13. Verificación y prueba de falla
+
+### 13.1 Comandos
 
 ```bash
 kubectl -n argocd get applications kube-prometheus-stack monitoring trafico
@@ -426,10 +501,10 @@ kubectl -n monitoring get servicemonitors,prometheusrules,alertmanagerconfigs
 ```
 
 En Prometheus (http://prometheus.100.103.221.107.nip.io):
-- **Status → Targets**: 32 en UP, entre ellos `serviceMonitor/monitoring/svc-eventos/0` y los demás servicios de la tienda.
+- **Status → Targets**: 36 en UP, entre ellos `serviceMonitor/monitoring/svc-eventos/0` y los demás servicios de la tienda, `podMonitor/monitoring/argocd/0` (3) y `serviceMonitor/monitoring/tekton-pipelines-controller/0`.
 - **Alerts**: las 6 reglas del grupo `boletera.*` sin errores.
 
-### 12.2 Prueba: errores 5xx provocados por commit
+### 13.2 Prueba: errores 5xx provocados por commit
 
 Con el generador de tráfico encendido:
 
@@ -450,7 +525,7 @@ La alerta del frontend muestra la **cascada** real: el frontend no tiene
 ninguna falla propia, pero responde con error cuando svc-eventos le falla. En
 la siguiente etapa, las trazas mostrarán ese camino de un servicio a otro.
 
-### 12.3 Guion para la demo 3 (parte de monitoreo)
+### 13.3 Guion para la demo 3 (parte de monitoreo)
 
 1. Encender el generador de tráfico y abrir el dashboard **Aplicación**.
 2. Commit con `ERROR_RATE=0.3` en `svc-eventos`; *Refresh* en Argo CD.
@@ -463,7 +538,7 @@ dispara `MicroservicioCaido` en 1 minuto.
 
 ---
 
-## 13. Cómo reproducir esta etapa
+## 14. Cómo reproducir esta etapa
 
 Con las etapas 1 a 6 listas:
 
@@ -478,11 +553,11 @@ Con las etapas 1 a 6 listas:
    ```
 3. **`git push`** de `apps/kube-prometheus-stack.yaml`, `apps/monitoring.yaml`, `apps/trafico.yaml`, `monitoring/` y `tienda/trafico/`. Argo CD instala el chart y después lo propio de la boletera; `monitoring` reintenta hasta que existen las CRDs.
 4. Comprobar: targets UP en Prometheus, los 3 dashboards en Grafana → Boletera y las 2 alertas de negocio en Telegram.
-5. Encender el generador de tráfico y hacer la prueba de falla (sección 12.2).
+5. Encender el generador de tráfico y hacer la prueba de falla (sección 13.2).
 
 ---
 
-## 14. Rubros cubiertos
+## 15. Rubros cubiertos
 
 **Monitoreo**
 
@@ -493,6 +568,7 @@ Con las etapas 1 a 6 listas:
 | 3 dashboards exportados en JSON: infraestructura, aplicación (peticiones/s, 5xx, p95 por servicio) y negocio | ✅ `monitoring/dashboards/` |
 | Prometheus y Grafana guardan sus datos en PVC | ✅ `local-path`, 10 GiB y 1 GiB |
 | **Verificación:** targets UP y 3 dashboards con datos reales | ✅ Con el generador de tráfico, o navegando la tienda |
+| *Además (clase 3)* | Métricas y dashboard de Argo CD y Tekton; dashboard 1860 por Git (sección 12) |
 
 **Alertamiento**
 
@@ -502,11 +578,11 @@ Con las etapas 1 a 6 listas:
 | Alertmanager → grupo de Telegram con bot propio, `send_resolved: true` | ✅ AlertmanagerConfig |
 | El mensaje indica alerta, severidad, namespace y servicio | ✅ Sección 8.3 |
 | El token del bot en un Secret, nunca en Git | ✅ Secret `telegram-bot` |
-| **Verificación:** la falla provocada llega a Telegram con severidad y servicio, y llega el resuelto | ✅ Prueba de la sección 12.2 |
+| **Verificación:** la falla provocada llega a Telegram con severidad y servicio, y llega el resuelto | ✅ Prueba de la sección 13.2 |
 
 ---
 
-## 15. Evidencias
+## 16. Evidencias
 
 Van en [`docs/evidencias/`](evidencias/):
 
@@ -516,3 +592,6 @@ Van en [`docs/evidencias/`](evidencias/):
 - El dashboard de aplicación durante la prueba: % de errores 5xx arriba de la línea del 5 %.
 - Telegram: las alertas `EventoCasiAgotado`, la alerta `Errores5xxAltos` y su mensaje **RESUELTA**.
 - Argo CD con `kube-prometheus-stack`, `monitoring` y `trafico` en Synced / Healthy.
+- Prometheus → Targets con `podMonitor/monitoring/argocd` (3/3) y el de Tekton (1/1) en UP.
+- El dashboard **CI/CD** (Argo CD con las 23 Applications; Tekton con su PipelineRun y la duración por Task).
+- **Node Exporter Full** en la carpeta Comunidad, con un nodo seleccionado.

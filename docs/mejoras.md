@@ -23,7 +23,7 @@ una dice qué cambia y en qué parte del repositorio.
 | **Respaldo de PostgreSQL** | Un CronJob con `pg_dump` diario a una carpeta del NFS, con retención de una semana, y la prueba de restaurarlo. | `tienda/postgres` |
 | **Alertas de la propia observabilidad** | Avisar si Fluent Bit no puede escribir en OpenSearch, si el disco de OpenSearch pasa de 80 % o si Jaeger deja de recibir trazas. | `monitoring/reglas` |
 | **Trazas más limpias** | Cerca del 40 % de los tramos son internos de FastAPI (`http send` / `http receive`) y no dicen nada útil. `FastAPIInstrumentor.instrument_app(..., exclude_spans=["send", "receive"])` los quita: trazas más fáciles de leer y menos espacio en OpenSearch. | `equipoEmpiroso-app/*/app/main.py` |
-| **Trazas desde Grafana** | Jaeger como fuente de datos en Grafana: desde un pico de errores en el dashboard de aplicación, abrir las trazas de ese momento. | `monitoring/kube-prometheus-stack/values.yaml` |
+| **Trazas desde Grafana** | Jaeger como fuente de datos en Grafana: desde un pico de errores en el dashboard de aplicación, abrir las trazas de ese momento. Se probó el 1 de diciembre y hoy no es posible: Jaeger 2.21+ quitó la API que usa el data source de Grafana 13.3. Queda pendiente para cuando el data source use la API v3 de Jaeger. | `monitoring/kube-prometheus-stack/values.yaml` |
 
 ## 3. Escala y disponibilidad
 

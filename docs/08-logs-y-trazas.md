@@ -69,7 +69,7 @@ green  boletera-jaeger-service-2026-12-01         55     44.6kb
 |---|---|
 | OpenSearch | ✅ Clúster en **verde**, versión 3.9.0 |
 | Logs de la tienda | ✅ Llegan con su JSON convertido en campos: `nivel`, `servicio`, `mensaje`, `trace_id`, `ruta`, `codigo`, `duracion_ms`, más pod y nodo |
-| Trazas | ✅ Jaeger recibe de los 4 servicios (`frontend`, `svc-eventos`, `svc-reservaciones`, `svc-ordenes`) |
+| Trazas | ✅ Jaeger recibe de los 4 servicios (`frontend`, `svc-eventos`, `svc-reservaciones`, `svc-ordenes`) y, desde la clase 3, también del pipeline de Tekton (sección 7.1) |
 | **Traza de un pedido** | ✅ `POST /pagar`: frontend → svc-ordenes → 7 consultas a PostgreSQL, 267 ms en total (sección 10.2) |
 | **Filtrar logs ERROR de un servicio** | ✅ `nivel:ERROR and servicio:svc-eventos` en la búsqueda guardada "Errores de la tienda" (sección 10.3) |
 | **De un log a su traza** | ✅ Clic en el `trace_id` del log abre la traza en Jaeger, con el tramo que falló en rojo (sección 10.3) |
@@ -153,6 +153,7 @@ con la tienda (k8s-w1) ni con Prometheus (k8s-w3).
 | [`logging/kustomization.yaml`](../logging/kustomization.yaml) | Une Jaeger y el Job; genera sus ConfigMaps. |
 | [`logging/jaeger/`](../logging/jaeger/) | `config.yaml` (configuración de Jaeger), `ui.json` (enlace a los logs) y `jaeger.yaml` (Deployment, Service e Ingress). |
 | [`logging/configuracion/`](../logging/configuracion/) | El Job `configurar-opensearch`, su script y los JSON que aplica (sección 8). |
+| [`plataforma/tekton/pipelines/kustomization.yaml`](../plataforma/tekton/pipelines/kustomization.yaml) | `config-tracing`: Tekton envía las trazas de sus ejecuciones a Jaeger (sección 7.1). |
 | `tienda/<servicio>/config.env` | `OTEL_EXPORTER_OTLP_ENDPOINT` hacia Jaeger en los 4 servicios (sección 9). |
 | [`docs/mejoras.md`](mejoras.md) | Lo que sigue después de cumplir los rubros, empezando por la seguridad de OpenSearch. |
 
@@ -234,6 +235,37 @@ La configuración se validó antes de subirla con el comando del propio Jaeger
 **Nota:** Jaeger 2.22 ya no publica la API antigua (`/api/services`); la UI usa
 la nueva (`/api/v3/...`). Para consultas desde la terminal:
 `curl http://jaeger.100.103.221.107.nip.io/api/v3/services`.
+
+### 7.1 Trazas del pipeline de Tekton (añadido de la clase 3)
+
+En la clase 3 se configuró Tekton para enviar sus trazas al backend de
+trazas, y así ver cada ejecución del pipeline como una cascada. Se añadió al
+proyecto con el mismo Jaeger que usa la tienda. Es un parche de 2 líneas en
+`plataforma/tekton/pipelines/kustomization.yaml`, sobre el ConfigMap
+`config-tracing` de Tekton:
+
+```yaml
+enabled: "true"
+endpoint: "http://jaeger.logging.svc:4318/v1/traces"     # OTLP/HTTP, como los servicios
+```
+
+Tekton 1.18 envía estas trazas de forma nativa. Si Jaeger no respondiera, los
+pipelines corren igual: solo se pierden sus trazas.
+
+**Comprobado:** en Jaeger aparecieron 2 servicios nuevos,
+**`pipelinerun-reconciler`** y **`taskrun-reconciler`**, y ya son 7 en total.
+La traza de un PipelineRun disparado por un push (19.6 s, 857 tramos) muestra
+cómo el controlador de Tekton revisa el PipelineRun y crea y sigue cada
+TaskRun. Ahora las trazas de la tienda y las de su pipeline de CI están en el
+mismo lugar.
+
+Para verlas: Jaeger → Service **`pipelinerun-reconciler`** → *Find Traces*.
+
+**Jaeger en Grafana.** En la clase también se agregó el backend de trazas como
+data source de Grafana. Aquí se probó y no se incluyó: desde **Jaeger 2.21**
+ya no existe la API que usa el data source de Jaeger de Grafana 13.3 (la
+prueba dio `404 Not Found`). Las trazas se consultan en **Jaeger UI**, como
+pide el proyecto para el stack del proyecto 3.
 
 ---
 
@@ -453,4 +485,5 @@ Van en [`docs/evidencias/`](evidencias/):
 - Jaeger: la traza del error con el tramo de svc-eventos en rojo y sus atributos (`error: true`, `http.status_code`).
 - La página "¡Uy! Algo salió mal" con el folio de error.
 - Argo CD con `opensearch`, `opensearch-dashboards`, `fluent-bit` y `logging` en Synced / Healthy.
+- Jaeger con los servicios `pipelinerun-reconciler` y `taskrun-reconciler`, y la traza de un PipelineRun.
 - `_cat/indices` con los índices en verde.

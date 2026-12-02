@@ -21,6 +21,7 @@ Kubernetes ≥ 1.34. El clúster usa 1.37.2.
 | `config-defaults`: `default-pod-template` y `default-affinity-assistant-pod-template` | Los pods de cada ejecución también en k8s-w3 |
 | `config-defaults`: `default-timeout-minutes: 30` | Ninguna ejecución corre más de 30 min |
 | Se quita el HPA del webhook | Necesita metrics-server, que el clúster no tiene |
+| `config-tracing` hacia Jaeger | Las trazas de cada ejecución en Jaeger (servicios `pipelinerun-reconciler` y `taskrun-reconciler`) |
 
 En las Applications, Argo CD **ignora** los campos que Tekton llena al arrancar
 (certificados de sus webhooks, reglas de admisión, `caBundle` de las CRDs y de

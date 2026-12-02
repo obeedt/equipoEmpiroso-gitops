@@ -175,6 +175,7 @@ nuestros ajustes, sin copiarlo al repositorio:
 | `config-defaults`: `default-pod-template` y `default-affinity-assistant-pod-template` con el mismo `nodeSelector` | Los pods de **cada ejecución** también van a k8s-w3. |
 | `config-defaults`: `default-timeout-minutes: "30"` | Ninguna ejecución corre más de 30 min. |
 | Se quita el `HorizontalPodAutoscaler` del webhook | Necesita metrics-server, que el clúster no tiene. El webhook corre con 1 réplica. |
+| `config-tracing`: `enabled` y `endpoint` hacia Jaeger (añadido de la clase 3) | Cada PipelineRun y TaskRun se ve en Jaeger como una cascada con el tiempo de cada paso (`docs/08`, sección 7.1). Sus métricas también se ven en Grafana, en el dashboard CI/CD (`docs/07`, sección 12). |
 
 Opciones de las Applications:
 
