@@ -13,6 +13,10 @@ resources:
   - configmap.yaml
   - services.yaml
   - statefulset.yaml
+  # Contraseñas de PostgreSQL, cifradas con Sealed Secrets (solo el clúster
+  # las puede descifrar). postgres-app también la usan los 3 servicios.
+  - postgres-admin-sealedsecret.yaml
+  - postgres-app-sealedsecret.yaml
 
 # Los scripts de init/ se guardan como archivos normales en Git y Kustomize
 # los convierte en un ConfigMap que se monta en /docker-entrypoint-initdb.d.

@@ -15,6 +15,9 @@ resources:
   - servicemonitors/tekton.yaml
   - reglas/boletera.yaml
   - alertmanager/telegram.yaml
+  # Contraseña de Grafana y token del bot, cifrados con Sealed Secrets
+  - secretos/grafana-admin-sealedsecret.yaml
+  - secretos/telegram-bot-sealedsecret.yaml
 
 # Cada dashboard (JSON exportable de Grafana) se vuelve un ConfigMap con la
 # etiqueta grafana_dashboard=1: el sidecar de Grafana lo carga solo, en la
