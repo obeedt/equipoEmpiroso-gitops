@@ -40,6 +40,30 @@ daemonSetVolumeMounts:
     mountPath: /etc/machine-id
     readOnly: true
 
+# Script del filtro "ocultar_tokens" (ver filters): el chart lo monta en
+# /fluent-bit/scripts/ y reinicia los pods cuando cambia.
+# Telegram pone el token del bot dentro de la URL (/bot<id>:<secreto>/...), y
+# Alertmanager escribe esa URL en su log cuando no puede enviar un mensaje.
+luaScripts:
+  ocultar-tokens.lua: |
+    -- Reemplaza bot<id>:<secreto> por bot*** en cualquier campo de texto
+    function ocultar_tokens(tag, timestamp, record)
+        local cambio = false
+        for campo, valor in pairs(record) do
+            if type(valor) == "string" then
+                local nuevo, n = string.gsub(valor, "bot%d+:[%w_%-]+", "bot***")
+                if n > 0 then
+                    record[campo] = nuevo
+                    cambio = true
+                end
+            end
+        end
+        if cambio then
+            return 2, timestamp, record   -- 2: registro modificado, misma hora
+        end
+        return 0, timestamp, record       -- 0: sin cambios
+    end
+
 config:
   inputs: |
     # Tienda: un tag propio para tratar su JSON aparte
@@ -85,6 +109,13 @@ config:
         Merge_Log           Off
         Labels              Off
         Annotations         Off
+
+    # En todos los logs: ningún token de bot llega a OpenSearch
+    [FILTER]
+        Name                lua
+        Match               *
+        script              /fluent-bit/scripts/ocultar-tokens.lua
+        call                ocultar_tokens
 
   outputs: |
     [OUTPUT]
