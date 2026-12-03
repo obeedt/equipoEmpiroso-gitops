@@ -107,7 +107,7 @@ flowchart LR
 | Configuración en ConfigMap; credenciales en Secret, ningún Secret en Git | Un ConfigMap por servicio; la contraseña sale del Secret `postgres-app` (etapa 4) |
 | Logs JSON en stdout con nivel, servicio y `trace_id` | Formato común en los cuatro (sección 5.2) |
 | OpenTelemetry con FastAPI y el driver de la base, exportando por OTLP | Instrumentados FastAPI, psycopg y httpx; el destino (Jaeger) se configura con una variable (sección 5.4) |
-| Script de inicialización con mínimo 20 productos | 22 conciertos (etapa 4) |
+| Script de inicialización con mínimo 20 productos | 22 conciertos (etapa 4); 27 desde la migración `002` |
 
 ---
 

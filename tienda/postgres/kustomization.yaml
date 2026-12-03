@@ -27,6 +27,9 @@ configMapGenerator:
       - init/01-esquema.sql
       - init/02-datos.sql
       - init/03-usuario-app.sh
+      # Migración 002: se aplicó a mano una vez a la base de la tienda; si la
+      # base se crea desde cero, PostgreSQL la ejecuta sola después de 02
+      - init/04-conciertos-diciembre.sql
     options:
       # Nombre fijo: cambiar un script no debe reiniciar la base de datos
       # (de todas formas ya no se volvería a ejecutar).

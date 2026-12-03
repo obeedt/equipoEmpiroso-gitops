@@ -48,10 +48,16 @@ duración, la pausa entre clientes y el pedido que consulta están en
 | `init/01-esquema.sql` | Tablas, restricciones, índices y vistas (esquema versión `001`) |
 | `init/02-datos.sql` | 22 conciertos de artistas reales en recintos reales, con su aforo: 368,823 asientos en 3 secciones y ~91,400 órdenes de ejemplo |
 | `init/03-usuario-app.sh` | Crea `boletera_app`: lee y escribe datos, pero no puede cambiar tablas |
+| `init/04-conciertos-diciembre.sql` | Migración `002`: 5 conciertos nuevos (Gorillaz ×2, Adolescentes Orquesta y Tony Vega ×2, Emmanuel & Mijares). En total, 27 conciertos y 422,223 asientos |
 
 Los scripts de `init/` solo corren **la primera vez**, con el volumen vacío.
-Los cambios de esquema posteriores se hacen con migraciones (`ALTER TABLE ...`)
-y se registran en la tabla `esquema_version`.
+Los cambios posteriores se hacen con migraciones que se registran en la tabla
+`esquema_version`. Una migración de datos va como un archivo más en `init/`,
+idempotente: a la base de la tienda se le aplica una vez a mano
+(`kubectl -n tienda exec -i postgres-0 -- psql -U postgres -d boletera -v ON_ERROR_STOP=1 < init/<archivo>.sql`),
+y si algún día la base se crea desde cero (al rehacer el clúster o borrar su
+volumen), PostgreSQL la ejecuta sola junto con los demás scripts. Sigue siendo
+una sola base.
 
 ### Secrets (cifrados en Git con Sealed Secrets)
 

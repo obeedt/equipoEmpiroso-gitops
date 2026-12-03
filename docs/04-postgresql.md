@@ -49,7 +49,7 @@ service/postgres-headless   ClusterIP   5432/TCP   (headless)
 | Qué | Estado |
 |---|---|
 | Application `postgres` en Argo CD | `Synced / Healthy` |
-| Datos | 22 conciertos de artistas reales, 368,823 asientos, 91,438 órdenes de ejemplo; esquema versión `001`; 121 MB |
+| Datos | 22 conciertos de artistas reales, 368,823 asientos, 91,438 órdenes de ejemplo; esquema versión `001`; 121 MB. Desde el 3 de diciembre, **27 conciertos y 422,223 asientos** (migración `002`, sección 8.2) |
 | Volumen | `/srv/nfs/k8s/tienda-datos-postgres-0/18/docker` en el NFS del control plane |
 | Prueba de la rúbrica | ✅ Se borró el pod y el pedido de prueba siguió existiendo |
 | Self-heal | ✅ Al escalar el StatefulSet a 0 a mano, Argo CD lo regresó a 1 réplica en menos de un segundo |
@@ -309,6 +309,7 @@ ejecutan en orden alfabético:
 | `01-esquema.sql` | Crea tablas, restricciones, índices y vistas, y registra la versión `001` |
 | `02-datos.sql` | Inserta eventos, asientos y órdenes de ejemplo |
 | `03-usuario-app.sh` | Crea `boletera_app` con la contraseña del Secret `postgres-app` |
+| `04-conciertos-diciembre.sql` | Migración `002` (3 de diciembre): 5 conciertos nuevos con sus asientos y venta inicial (ver 8.2) |
 
 **Consecuencias:**
 
@@ -343,6 +344,39 @@ La base anterior no se perdió: el StorageClass `nfs` **archivó** su carpeta co
 ├── archived-tienda-datos-postgres-0      ← base con los datos anteriores (65 MB)
 └── tienda-datos-postgres-0               ← base actual (385 MB en disco)
 ```
+
+### 8.2 Migración 002: cinco conciertos nuevos (3 de diciembre)
+
+Para agregar conciertos a una base que ya tiene pedidos no se reinicializa:
+se usa una **migración de datos** que no borra nada. Sigue habiendo **una sola
+base**, `boletera`: los 5 conciertos se agregaron a ella, junto a los 22 de siempre.
+
+| Concierto | Fecha | Recinto | Aforo | Venta inicial |
+|---|---|---|---|---|
+| Adolescentes Orquesta y Tony Vega · Noche de salsa | mar 8 dic 2026, 21:30 | La Maraka, CDMX | 1,700 (aprox.) | 70 % |
+| Gorillaz en concierto | mié 9 dic 2026, 20:00 | Palacio de los Deportes, CDMX | 20,000 | 88 % |
+| Adolescentes Orquesta y Tony Vega · Noche de salsa | mié 9 dic 2026, 21:30 | La Maraka, CDMX | 1,700 (aprox.) | 40 % |
+| Gorillaz en concierto | vie 11 dic 2026, 20:00 | Palacio de los Deportes, CDMX | 20,000 | 60 % |
+| Emmanuel & Mijares en concierto | mar 29 dic 2026, 21:00 | Arena GNP Seguros, Acapulco | 10,000 (aprox.) | 55 % |
+
+| Decisión | Para qué |
+|---|---|
+| Un archivo más en `init/` (`04-conciertos-diciembre.sql`), en vez de editar `02-datos.sql` A la base de la tienda se le aplicó una vez a mano, sin reinicializar ni perder pedidos. Y si algún día la base se vuelve a crear desde cero (al rehacer el clúster o borrar su volumen), PostgreSQL lo ejecuta solo después de `02` y quedan otra vez los 27 conciertos. Si no estuviera en `init/`, esa base recreada volvería a tener solo 22 |
+| Idempotente: no crea un concierto que ya existe (mismo artista y fecha) | Correrlo otra vez no cambia nada; se comprobó |
+| Asientos, secciones y venta inicial con las mismas reglas que `02-datos.sql` | Los nuevos se comportan igual en la tienda, las métricas y la alerta de negocio (ninguno pasa del 90 %) |
+| Se registra como versión `002` en `esquema_version` | Se sabe qué cambios tiene cada base |
+| Géneros nuevos `Balada` y `Salsa` con color propio en el frontend | Cada género tiene su cartel |
+
+Se probó primero dentro de una transacción que se deshizo y después se aplicó:
+
+```bash
+kubectl -n tienda exec -i postgres-0 -- psql -U postgres -d boletera \
+  -v ON_ERROR_STOP=1 < tienda/postgres/init/04-conciertos-diciembre.sql
+```
+
+Resultado: **27 conciertos y 422,223 asientos**. Los nuevos tienen los ids 28 a 32: los
+números 23 a 27 se gastaron en la prueba deshecha (PostgreSQL no regresa los
+valores de una secuencia).
 
 ---
 
