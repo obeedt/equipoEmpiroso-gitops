@@ -1,6 +1,6 @@
 # equipoEmpiroso-gitops
 
-Repositorio GitOps del **Proyecto 3 · Boletera de conciertos** (Empiroso Boletos).
+Repositorio GitOps del **Proyecto 3 · Boletera de conciertos** (TicketMK).
 
 Aquí viven los manifiestos de Kubernetes de toda la plataforma. **Argo CD lee
 este repositorio y lo aplica al clúster**: ningún cambio se hace con
