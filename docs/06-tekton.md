@@ -374,7 +374,9 @@ El playbook 01 deja chronyd así en los 4 nodos:
 
 Con `-1`, chronyd **salta** la hora en cualquier momento si la diferencia pasa
 de 1 s. Al despertar la laptop, las VMs recuperan la hora real en su siguiente
-medición, en segundos.
+medición. Desde el 3 dic chronyd también usa `maxpoll 6` (mide al menos cada
+64 s); antes llegó a tardar ~7 min en medir (problema 15 de la sección 17 de
+`cluster/docs/01-cluster-desde-cero.md`).
 
 Se aplicó con `ansible-playbook 01-prerequisitos.yml` desde k8s-cp. Al
 reiniciarse chronyd, k8s-cp y k8s-w1 adelantaron su reloj de golpe, sin afectar

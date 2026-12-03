@@ -5,8 +5,8 @@
 #   1. pod ↔ pod entre CADA par de workers (laptop ↔ Proxmox y
 #      Proxmox ↔ Proxmox)
 #   2. paquetes grandes con "no fragmentar" en cada par (detecta MTU mal puesto)
-#   3. DNS interno desde CADA worker (CoreDNS vive en el control plane,
-#      así que esto prueba también worker ↔ control plane)
+#   3. DNS interno desde CADA worker (CoreDNS vive en k8s-w2 y k8s-w3,
+#      así que esto prueba también laptop ↔ Proxmox)
 #   4. salida a internet desde un pod en cada worker
 #
 # Uso:   sudo bash ./verificar-red.sh                 # todos los workers
@@ -74,7 +74,7 @@ for ((i=0; i<${#WORKERS[@]}; i++)); do
   done
 done
 
-echo; echo "== 3. DNS interno desde cada worker (CoreDNS está en el control plane) =="
+echo; echo "== 3. DNS interno desde cada worker (CoreDNS está en k8s-w2 y k8s-w3) =="
 for n in "${WORKERS[@]}"; do
   X "$n" "nslookup kubernetes.default.svc.cluster.local >/dev/null 2>&1" \
     && pasa "DNS interno desde $n" \

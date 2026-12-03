@@ -146,7 +146,7 @@ Los mínimos solo garantizan que Kubernetes arranque. Lo recomendado sale de
 
 | Nodo | Recomendado | Instalado | Explicación |
 |---|---|---|---|
-| k8s-cp | 2 vCPU · 3.5 GB · 30 GB + 20 GB | 2 vCPU · 3.5 GB · **25 GB** + 20 GB | etcd, API server, scheduler, controller-manager, CoreDNS y el servidor NFS. En reposo usa 1.3 GB. Su disco del sistema solo guarda etcd e imágenes del control plane (hoy al 14 %). |
+| k8s-cp | 2 vCPU · 3.5 GB · 30 GB + 20 GB | 2 vCPU · 3.5 GB · **25 GB** + 20 GB | etcd, API server, scheduler, controller-manager y el servidor NFS. (CoreDNS empezó aquí; el playbook 04 lo pasa a k8s-w2 y k8s-w3.) En reposo usa 1.3 GB. Su disco del sistema solo guarda etcd e imágenes del control plane (hoy al 14 %). |
 | k8s-w1 | 2 vCPU · 4.5 GB · 40 GB | 2 vCPU · 4.5 GB · **35 GB** | 4 microservicios (frontend y un backend con 2 réplicas), PostgreSQL, Traefik y Argo CD (0.5–1 GB). |
 | k8s-w2 | 2 cores · 5 GB · 50 GB | 2 cores · 5 GB · **40 GB** | OpenSearch (heap de 1–1.5 GB más memoria fuera del heap), OpenSearch Dashboards y Jaeger. Sus datos usan el disco local. |
 | k8s-w3 | 2 cores · 5 GB · 50 GB | 2 cores · 5 GB · **40 GB** | Prometheus (1–2 GB según retención), Grafana, Alertmanager y los builds de Kaniko en Tekton (1–2 GB mientras construyen). |
@@ -766,6 +766,7 @@ cd ~/k8s-boletera-flannel && ansible-playbook site.yml     # sin sudo
 | `/etc/hosts` con los 4 nodos y `k8s-api.boletera` | Resolución por nombre sin depender de un DNS externo. |
 | DNS del nodo: ninguno en `100.64.0.0/10` y sin dominio de búsqueda del DHCP | Sección 10. |
 | chronyd con `makestep 1.0 -1` | Corrige la hora de golpe en cuanto se desfasa más de 1 s, también al despertar las VMs de VMware tras suspender la laptop. Rocky trae `makestep 1.0 3`, que solo salta la hora al arrancar y después la ajusta muy despacio. |
+| chronyd con `maxpoll 6` | Mide la hora al menos cada 64 s. `makestep` solo actúa al medir, y chronyd espacia sus mediciones hasta 17 min: al despertar la laptop, el salto podía tardar varios minutos (problema 15). |
 | Swap apagada y comentada en `/etc/fstab` | Refuerzo, aunque ya se instaló sin swap. |
 | Paquetes: `nfs-utils`, `iproute-tc`, `tar`, `jq` | `nfs-utils` lo usa el kubelet para montar los volúmenes NFS. |
 | Módulos `overlay`, `br_netfilter`, `vxlan` | El sistema de archivos de los contenedores, el filtrado del tráfico de los bridges y el túnel de Flannel. |
@@ -854,7 +855,8 @@ espejo, Tekton y los microservicios no chocan con ese límite durante la demo.
 3. Cada worker comprueba que resuelve `k8s-api.boletera` y alcanza el puerto 6443 por Tailscale, y luego hace `kubeadm join`.
 4. Borra el archivo con el token del worker.
 5. Etiqueta los nodos: `node-role.kubernetes.io/worker`, `boletera.io/zona` y `boletera.io/<rol>=true`. Quita los roles que el nodo ya no tiene.
-6. **Comprueba** que los 4 nodos están `Ready` y que cada uno usa su IP de Tailscale, tanto el kubelet como Flannel.
+6. Pasa **CoreDNS** a los nodos de Proxmox, una réplica en cada uno (preferencia, no obligación). kubeadm lo deja en el control plane, y si la laptop se suspende todo el clúster se queda sin DNS (problema 16). Un `kubeadm upgrade` rehace el Deployment: después hay que volver a correr 04.
+7. **Comprueba** que los 4 nodos están `Ready` y que cada uno usa su IP de Tailscale, tanto el kubelet como Flannel.
 
 ### Paso manual al final: kubeconfig para `ansible`
 
@@ -886,7 +888,7 @@ clúster sobre VPN y al final borra todo:
 |---|---|
 | Ping entre pods de **cada par** de workers (w1↔w2, w1↔w3, w2↔w3) | VXLAN funciona por Tailscale entre laptop y Proxmox, y entre los dos nodos de Proxmox. |
 | Ping del tamaño máximo con "no fragmentar" en cada par | El MTU de 1230 es correcto (sección 12). |
-| DNS interno (`kubernetes.default.svc.cluster.local`) desde cada worker | Los pods llegan a CoreDNS, que vive en el control plane; prueba de paso el camino worker ↔ control plane. |
+| DNS interno (`kubernetes.default.svc.cluster.local`) desde cada worker | Los pods llegan a CoreDNS, que vive en k8s-w2 y k8s-w3; prueba de paso el camino laptop ↔ Proxmox. |
 | Salida HTTPS a internet desde cada worker | El enmascaramiento (`--ip-masq`) de Flannel funciona y los pods pueden descargar cosas. |
 | `tailscale status` | Caminos directos, no relay. |
 
@@ -967,6 +969,8 @@ corren la primera vez (`kubeadm init`, `join`, formatear el disco NFS).
 | 12 | Traefik en `ImagePullBackOff`: `auth.docker.io ... i/o timeout` | Cloudflare (donde está el servicio de tokens de Docker Hub) no respondía desde la red de casa | Espejo de Docker Hub `mirror.gcr.io` en containerd, configurado por el playbook 01 (sección 15.1). |
 | 13 | Nodos de Proxmox: cada consulta DNS tardaba 5 s | Su primer DNS era `1.1.1.1` (Cloudflare), que no respondía | DNS `8.8.8.8` y `9.9.9.9`, ninguno de Cloudflare (sección 10.2). |
 | 14 | Un PipelineRun de Tekton expiraba (`PipelineRunTimeout`) al instante, sin llegar a crear pods | Tras suspender la laptop, k8s-cp y k8s-w1 despertaron 2 h 51 min atrasados. El API server fechó la ejecución con esa hora y el controlador de Tekton, en k8s-w3, la midió con la hora real. chronyd no saltaba la hora porque Rocky solo lo permite al arrancar. | `makestep 1.0 -1` en chronyd, configurado por el playbook 01 (sección 15). |
+| 15 | La tienda mostraba "Tiempo excedido" en cuanto se apartaban boletos (3 dic) | Tras suspender la laptop, k8s-w1 (PostgreSQL y la tienda) siguió **~7 min con 20 min de atraso**: `makestep` solo actúa cuando chronyd mide, y había espaciado sus mediciones. La reservación vencía con la hora atrasada, y el reloj del carrito, en el navegador, la comparaba con la hora real. | `maxpoll 6` en chronyd (mide al menos cada 64 s), en el playbook 01. Además, el carrito cuenta desde los segundos que le quedan según PostgreSQL (`segundos_restantes`), no desde la hora de vencimiento. |
+| 16 | Las alertas `MicroservicioCaido` del 3 dic nunca llegaron a Telegram | Las 2 réplicas de CoreDNS estaban en k8s-cp. Con la laptop suspendida, Alertmanager (k8s-w3) no pudo resolver `api.telegram.org` durante 20 min; cuando volvió el DNS, las alertas ya se habían resuelto y no se reenviaron. | CoreDNS en k8s-w2 y k8s-w3, configurado por el playbook 04 (sección 15). Además, `NodoNoListo` no se disparó: la condición Ready la actualiza el API server, que estaba congelado. Ahora también cuenta el node-exporter caído (`monitoring/reglas/boletera.yaml`). |
 
 ---
 

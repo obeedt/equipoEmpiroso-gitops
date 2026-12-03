@@ -125,6 +125,18 @@
         line: makestep 1.0 -1
       notify: Reiniciar chronyd
 
+    # makestep solo actúa cuando chronyd mide la hora, y con el tiempo espacia
+    # sus mediciones hasta 17 min (maxpoll 10). Al despertar la laptop, k8s-w1
+    # siguió ~7 min con 20 min de atraso (3 dic): la tienda apartaba boletos
+    # con esa hora y el carrito se veía vencido al instante. Con maxpoll 6
+    # mide al menos cada 64 s, así que el salto llega en un par de minutos.
+    - name: chronyd mide la hora al menos cada 64 s
+      ansible.builtin.lineinfile:
+        path: /etc/chrony.conf
+        regexp: '^pool\s'
+        line: pool 2.rocky.pool.ntp.org iburst maxpoll 6
+      notify: Reiniciar chronyd
+
     - name: chronyd habilitado
       ansible.builtin.service:
         name: chronyd

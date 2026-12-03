@@ -112,6 +112,45 @@
       register: etiqueta_cp
       changed_when: "'not labeled' not in etiqueta_cp.stdout"
 
+    # kubeadm crea CoreDNS cuando solo existe el control plane, y sus 2
+    # réplicas se quedan ahí: si la laptop se suspende, TODO el clúster se
+    # queda sin DNS. El 3 dic, Alertmanager (en k8s-w3) no pudo resolver
+    # api.telegram.org durante 20 min y las alertas MicroservicioCaido nunca
+    # llegaron a Telegram. Se prefieren los nodos de Proxmox (siempre
+    # encendidos), una réplica en cada uno. Es preferencia, no obligación:
+    # si Proxmox se apaga, CoreDNS se mueve a la laptop.
+    # Un "kubeadm upgrade" rehace el Deployment: después hay que correr 04.
+    - name: CoreDNS en los nodos de Proxmox, una réplica por nodo
+      ansible.builtin.command: >-
+        kubectl -n kube-system patch deployment coredns --type merge
+        -p '{{ coredns_afinidad | to_json }}'
+      vars:
+        coredns_afinidad:
+          spec:
+            template:
+              spec:
+                affinity:
+                  nodeAffinity:
+                    preferredDuringSchedulingIgnoredDuringExecution:
+                      - weight: 100
+                        preference:
+                          matchExpressions:
+                            - { key: boletera.io/zona, operator: In, values: [proxmox] }
+                  podAntiAffinity:
+                    preferredDuringSchedulingIgnoredDuringExecution:
+                      - weight: 100
+                        podAffinityTerm:
+                          topologyKey: kubernetes.io/hostname
+                          labelSelector:
+                            matchExpressions:
+                              - { key: k8s-app, operator: In, values: [kube-dns] }
+      register: coredns
+      changed_when: "'(no change)' not in coredns.stdout"
+
+    - name: Esperar a que CoreDNS termine de moverse
+      ansible.builtin.command: kubectl -n kube-system rollout status deployment/coredns --timeout=300s
+      changed_when: false
+
     - name: Esperar a que Flannel corra en todos los nodos
       ansible.builtin.command: kubectl -n kube-flannel rollout status daemonset/kube-flannel-ds --timeout=600s
       changed_when: false

@@ -1,9 +1,9 @@
 # Alertmanager → grupo de Telegram del equipo
 #
 # Solo las alertas con "equipo: boletera" (monitoring/reglas/boletera.yaml).
-# El token del bot está en el Secret "telegram-bot" (clave "token"), creado
-# a mano: nunca en Git. El chat ID identifica al grupo; sin el token no sirve
-# para enviar nada.
+# El token del bot está en el Secret "telegram-bot" (clave "token"); en Git
+# solo va cifrado con Sealed Secrets (secretos/telegram-bot-sealedsecret.yaml).
+# El chat ID identifica al grupo; sin el token no sirve para enviar nada.
 apiVersion: monitoring.coreos.com/v1alpha1
 kind: AlertmanagerConfig
 metadata:

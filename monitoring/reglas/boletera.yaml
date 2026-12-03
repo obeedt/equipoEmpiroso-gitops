@@ -69,17 +69,24 @@ spec:
             summary: "El contenedor {{ $labels.container }} del pod {{ $labels.pod }} se reinició {{ $value | printf \"%.0f\" }} veces en 15 min."
             description: "Revisar con: kubectl -n {{ $labels.namespace }} logs {{ $labels.pod }} -c {{ $labels.container }} --previous"
 
-        # 3 · Nodo NotReady
+        # 3 · Nodo NotReady, o que no responde. La condición Ready la publica
+        # kube-state-metrics leyendo el API server; si el nodo que se cae es el
+        # control plane (laptop suspendida), nadie la actualiza y seguiría en
+        # "true". Por eso también cuenta que su node-exporter no responda
+        # (instance = nombre del nodo). El 3 dic k8s-cp y k8s-w1 estuvieron
+        # 20 min congelados y esta alerta no se disparó.
         - alert: NodoNoListo
           expr: |
-            max by (node) (kube_node_status_condition{condition="Ready", status="true"}) == 0
+            (max by (node) (kube_node_status_condition{condition="Ready", status="true"}) == 0)
+            or
+            (max by (node) (label_replace(up{job="node-exporter"}, "node", "$1", "instance", "(.*)")) == 0)
           for: 2m
           labels:
             severity: critical
             equipo: boletera
           annotations:
-            summary: "El nodo {{ $labels.node }} está NotReady."
-            description: "Sus pods no reciben cambios y, si no vuelve, Kubernetes los moverá a otros nodos."
+            summary: "El nodo {{ $labels.node }} está NotReady o no responde."
+            description: "Sus pods no reciben cambios y, si no vuelve, Kubernetes los moverá a otros nodos. Si es k8s-cp o k8s-w1, revisar si la laptop se suspendió."
 
     - name: boletera.infraestructura
       rules:

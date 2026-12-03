@@ -238,7 +238,7 @@ Están en una sola **PrometheusRule**. Todas llevan la etiqueta
 |---|---|---|---|---|
 | 1 | `MicroservicioCaido` | `up == 0` para el servicio, **o** su Deployment con 0 réplicas disponibles | 1 min | critical |
 | 2 | `PodReiniciandose` | más de 3 reinicios de un contenedor en 15 min, en cualquier namespace | 1 min | warning |
-| 3 | `NodoNoListo` | `kube_node_status_condition{condition="Ready"}` distinto de true | 2 min | critical |
+| 3 | `NodoNoListo` | `kube_node_status_condition{condition="Ready"}` distinto de true, **o** su node-exporter no responde (`up == 0`). Lo segundo cubre el control plane congelado, cuando nadie actualiza la condición Ready | 2 min | critical |
 | 4 | `DiscoCasiLleno` | más de 80 % usado en `/` de cada nodo o en **`/srv/nfs`** (servidor NFS) | 5 min | warning |
 | 5 | `Errores5xxAltos` | más de 5 % de respuestas 5xx | **5 min** | critical |
 | 6 | `EventoCasiAgotado` | `boletera_porcentaje_vendido > 90` (**alerta de negocio**) | — | warning |
