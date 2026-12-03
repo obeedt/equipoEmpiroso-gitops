@@ -260,11 +260,13 @@ refleja la venta de cualquier servicio. 2 réplicas.
 
 | Endpoint | Respuestas |
 |---|---|
-| `POST /reservaciones` (`evento_id`, `seccion`, `cantidad` 1–10, `sesion`) | `201` con asientos, total y vencimiento · `404` evento · `409` sin lugares (dice cuántos quedan) |
+| `POST /reservaciones` (`evento_id`, `sesion`, `secciones` con hasta 10 boletos en total) | `201` con asientos, total y vencimiento · `404` evento · `409` sin lugares (dice la sección y cuántos quedan) |
+| `POST /reservaciones/{id}/asientos` (`secciones`) | Agrega lugares al mismo carrito, con su misma hora de vencimiento · `409` sin lugares, vencida/cancelada/pagada o más de 10 |
 | `GET /reservaciones/{id}` | La reservación con sus asientos |
 | `DELETE /reservaciones/{id}` | La cancela y libera los asientos · `409` si ya se pagó |
 
 - Aparta los **mejores lugares disponibles** de la sección en una sola sentencia con `FOR UPDATE SKIP LOCKED`, todo o nada: dos compras simultáneas reciben lugares distintos.
+- Una reservación es el **carrito completo** (desde el 2 de diciembre): lugares de una o varias secciones del mismo concierto, que vencen a la misma hora y se pagan en **una sola orden**. Apartar otra vez desde el mismo navegador agrega lugares a esa reservación en vez de reemplazarla, así los ya apartados nunca se vuelven a ofrecer. No requirió cambiar la base.
 - Los lugares quedan apartados `RESERVA_MINUTOS` (10). Cada `LIBERADOR_SEGUNDOS` (60), una tarea de fondo marca como `expirada` cada reservación sin pagar y libera sus asientos.
 
 ### 6.3 svc-ordenes · el pago
