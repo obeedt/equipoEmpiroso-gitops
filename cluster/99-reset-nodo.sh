@@ -13,9 +13,9 @@ read -rp "Esto borra el clúster Kubernetes de $(hostname). Escribe SI para cont
 [ "$r" = "SI" ] || { echo "Cancelado."; exit 1; }
 
 kubeadm reset -f
-rm -rf /etc/cni/net.d /root/.kube /var/lib/calico /run/flannel
-# Interfaces que dejan Calico y Flannel
-for i in tunl0 vxlan.calico flannel.1 cni0; do ip link delete "$i" 2>/dev/null || true; done
+rm -rf /etc/cni/net.d /root/.kube /run/flannel
+# Interfaces que deja Flannel
+for i in flannel.1 cni0; do ip link delete "$i" 2>/dev/null || true; done
 # Reglas de iptables/nftables del clúster viejo
 for t in filter nat mangle; do iptables -t "$t" -F 2>/dev/null || true; done
 iptables -X 2>/dev/null || true

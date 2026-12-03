@@ -185,7 +185,7 @@
         mode: "0644"
       notify: Recargar sysctl
 
-    # ── SELinux en permissive (igual que tu clúster de clase) ─────────
+    # ── SELinux en permissive (igual que en las clases) ─────────────
     - name: SELinux permissive en caliente
       ansible.builtin.command: setenforce 0
       when: ansible_facts.selinux.status == 'enabled' and ansible_facts.selinux.mode == 'enforcing'

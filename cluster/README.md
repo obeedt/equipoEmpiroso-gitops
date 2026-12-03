@@ -76,14 +76,13 @@ el playbook quita los que ya no tiene y falla si algún rol queda sin worker.
 | La IP del control plane podría cambiar | `controlPlaneEndpoint` por **nombre** (`k8s-api.boletera`) en `/etc/hosts` | `templates/kubeadm-init.yaml.j2` |
 | firewalld activo | `tailscale0`, `cni0`, `flannel.1` y las redes del clúster en la zona `trusted` (mismo arreglo que el troubleshooting de la clase 1) | `01-prerequisitos.yml` |
 
-### Por qué Flannel y no Calico
+### Por qué Flannel
 
-Es el CNI que se usó en la clase. Sobre Tailscale, Calico necesitaba tres
-ajustes extra (desactivar IPIP, fijar el MTU a mano y mover su máscara de
-marcas de netfilter, que choca con la de Tailscale); Flannel no usa esas
-marcas y calcula el MTU solo. Además consume mucho menos RAM (un pod por nodo).
-**Lo que se pierde:** Flannel no aplica `NetworkPolicy`. El proyecto no la
-pide; en producción, con políticas de red, usaríamos Calico.
+Es el CNI que se usó en las clases, y funciona sobre Tailscale sin cambios de
+fondo: encapsula en VXLAN (UDP 8472), que Tailscale deja pasar, y calcula solo
+el MTU de los pods (1230, porque van dentro de WireGuard). Lo nuevo es que va
+por la interfaz `tailscale0` (`--iface`). Consume poco: un pod por nodo.
+**Lo que no hace:** no aplica `NetworkPolicy`; el proyecto no la pide.
 
 ## Antes de empezar
 

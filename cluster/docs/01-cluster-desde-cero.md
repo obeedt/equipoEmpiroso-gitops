@@ -14,7 +14,7 @@ idempotente. Los pasos exactos para reproducirlo están en el
 ## Índice
 
 1. [Resultado final](#1-resultado-final)
-2. [Por qué un clúster nuevo y no el de clase](#2-por-qué-un-clúster-nuevo-y-no-el-de-clase)
+2. [Por qué un clúster nuevo](#2-por-qué-un-clúster-nuevo)
 3. [Por qué 4 nodos](#3-por-qué-4-nodos)
 4. [Requisitos del sistema: mínimos y recomendados](#4-requisitos-del-sistema-mínimos-y-recomendados)
 5. [Sistema operativo y particiones](#5-sistema-operativo-y-particiones)
@@ -23,7 +23,7 @@ idempotente. Los pasos exactos para reproducirlo están en el
 8. [Después de instalar Rocky Linux](#8-después-de-instalar-rocky-linux)
 9. [La red entre nodos: Tailscale](#9-la-red-entre-nodos-tailscale)
 10. [Por qué se cambió el DNS de los nodos](#10-por-qué-se-cambió-el-dns-de-los-nodos)
-11. [Red de pods: Flannel en vez de Calico](#11-red-de-pods-flannel-en-vez-de-calico)
+11. [Red de pods: Flannel sobre Tailscale](#11-red-de-pods-flannel-sobre-tailscale)
 12. [El MTU: Tailscale y Flannel](#12-el-mtu-tailscale-y-flannel)
 13. [Preparación con el script 00](#13-preparación-con-el-script-00)
 14. [Ansible: instalación, llaves SSH e inventario](#14-ansible-instalación-llaves-ssh-e-inventario)
@@ -78,26 +78,21 @@ flowchart LR
 
 ---
 
-## 2. Por qué un clúster nuevo y no el de clase
+## 2. Por qué un clúster nuevo
 
-El proyecto permite dos caminos: **Opción A**, un clúster nuevo e instalado
-con kubeadm o Ansible, o **Opción B**, reutilizar el clúster del curso. Se eligió
-la **Opción A**. Este era el estado del clúster de clase:
+El proyecto permite instalar un clúster nuevo con kubeadm o Ansible
+(**Opción A**) o reutilizar uno existente (**Opción B**). Se eligió la
+**Opción A** por los cuatro criterios que pide el proyecto:
 
-| Clúster de clase (k8s-nodo + k8s-worker1) | Problema para el proyecto |
-|---|---|
-| 2 nodos (1 control plane + 1 worker) | La rúbrica exige **3 nodos `Ready`**; con 2, el rubro de Clúster vale 0. |
-| CNI Calico, instalado a mano en clase | No estaba documentado de forma reproducible, y Calico da problemas sobre una VPN (sección 11). |
-| Worker con `/var` de 2.1 GB al 82 % | Ahí viven las imágenes de contenedores. Solo la de OpenSearch pesa ~1 GB, así que el nodo entraría en `DiskPressure` y Kubernetes empezaría a desalojar pods. |
-| Al worker se le borró la partición de swap y arrancaba en modo de emergencia | Se arregló, pero la VM quedó con particiones parchadas. |
-| Tiene los laboratorios y evidencias de las tareas del curso | Reutilizarlo obligaba a borrar ese trabajo. |
-| Ambas VMs viven en la laptop | No había cómo sumar la memoria del servidor Proxmox, que OpenSearch necesita. |
+| Criterio | Qué necesitábamos | Cómo lo resuelve el clúster nuevo |
+|---|---|---|
+| **Tiempo** | Poder rehacer el clúster o mover un nodo a otra máquina sin empezar de cero | Todo está en playbooks de Ansible: un comando prepara los 4 nodos e instala Kubernetes, la red y el NFS, y una segunda corrida no cambia nada (`changed=0`) |
+| **Riesgo** | **Espacio y particiones:** las imágenes son grandes (solo la de OpenSearch pesa ~1 GB) y viven en `/var`; un `/var` chico se llena y Kubernetes empieza a desalojar pods (`DiskPressure`). Kubernetes además no admite swap. **División de las aplicaciones:** OpenSearch y Prometheus son lo que más memoria usa y no deben tumbar a la tienda | Discos de 30 a 50 GB con todo en `/`, sin swap desde la instalación y un **segundo disco de 20 GB** en el control plane solo para los datos (NFS), aparte del sistema (sección 5). La tienda, los logs y las métricas en nodos distintos (sección 3) |
+| **Costo** | No pagar nube | Dos equipos que ya teníamos (laptop con VMware y servidor Proxmox). Cada nodo pide 5 GB o menos: cabe en una laptop normal |
+| **Control** | Decidir la red y dónde corre cada cosa; los nodos están en redes distintas (la laptop detrás de NAT y el servidor Proxmox en casa) | Tailscale une los nodos y su IP es la identidad de cada uno; deja pasar TCP y UDP, así que la red de pods va con **Flannel en VXLAN (UDP)**, como en las clases, por la interfaz de Tailscale y con MTU 1230 (secciones 9, 11 y 12). Los manifiestos piden un **rol** (`logs`, `metricas`), no un nodo por nombre: **portabilidad** |
 
-Con un clúster nuevo:
-
-- Los 4 nodos salen **de la misma ISO y del mismo playbook**, sin restos de prácticas anteriores. Eso es más fácil de documentar y de defender en la presentación.
-- La instalación queda escrita como código (Ansible) y se puede repetir en otro hardware. Eso cubre el "documentar la instalación completa" de la Opción A.
-- El clúster de clase **se conservó apagado, sin modificar**, como respaldo de las tareas.
+Además, la instalación queda escrita como código y se puede repetir en otro
+hardware: eso cubre el "documentar la instalación completa" de la Opción A.
 
 ---
 
@@ -218,12 +213,12 @@ Se usó la misma en las 4 VMs.
 | `/boot/efi` | 600 MiB | vfat | La exige el arranque UEFI. |
 | `/boot` | 1 GiB | xfs | Kernels e initramfs. Con 1 GiB caben varias versiones del kernel durante las actualizaciones. |
 | `/` | el resto | xfs | Todo lo demás, **incluido `/var`**. |
-| *(swap)* | **ninguna** | — | El kubelet no la admite (ver 4.1). Es mejor no crearla que crearla y desactivarla después: en el clúster de clase, borrar la partición de swap dejó al worker arrancando en modo de emergencia, porque GRUB todavía la buscaba. |
+| *(swap)* | **ninguna** | — | El kubelet no la admite (ver 4.1). Es mejor no crearla que crearla y desactivarla después: si se borra la partición de swap, GRUB todavía la busca y el nodo arranca en modo de emergencia. |
 
 **¿Por qué no separar `/var`?** containerd guarda las imágenes en
 `/var/lib/containerd` y el kubelet guarda los volúmenes `local-path` y los logs en
-`/var/lib/kubelet` y `/var/log`. Un `/var` separado y chico es justo lo que llenó
-al worker del clúster de clase (2.1 GB al 82 %). Con todo en `/` no hay que
+`/var/lib/kubelet` y `/var/log`. Un `/var` separado y chico se llena rápido con las
+imágenes (solo la de OpenSearch pesa ~1 GB). Con todo en `/` no hay que
 adivinar cuánto espacio necesita cada carpeta.
 
 **Segundo disco del control plane (20 GB, `/dev/nvme0n2`):** se deja **vacío** en
@@ -578,41 +573,23 @@ Para que una reinstalación no repita ninguno de los dos problemas, el playbook
 
 ---
 
-## 11. Red de pods: Flannel en vez de Calico
+## 11. Red de pods: Flannel sobre Tailscale
 
-Kubernetes no trae red de pods propia; se instala un **CNI**. El paquete
-original del proyecto (`k8s-boletera.zip`) usaba **Calico**. Al revisarlo se
-cambió a **Flannel**.
+Kubernetes no trae red de pods propia; se instala un **CNI**. Se usó
+**Flannel**, el mismo que en las clases. Lo nuevo es cómo se configuró para
+que funcione sobre Tailscale.
 
-### 11.1 Qué problemas tenía Calico en este clúster
+### 11.1 Por qué Flannel funciona sobre Tailscale
 
-| Problema | Detalle |
+| Punto | Detalle |
 |---|---|
-| Faltaban sus definiciones (CRDs) | El manifiesto `tigera-operator.yaml` de Calico v3.33.0 ya no incluye las CRDs (ahora vienen en `operator-crds.yaml`). La instalación habría fallado. |
-| Un valor mal escrito | `iptablesMarkMask` en `FelixConfiguration` estaba como texto (`"0xff000000"`) y el campo es numérico; la API lo rechaza. |
-| **Choque de marcas con Tailscale** | Calico y Tailscale marcan paquetes en netfilter para decidir su ruta. Las marcas de Calico, por defecto, se encimaban con los bits que usa Tailscale; había que mover la máscara de Calico a mano. |
-| **IPIP bloqueado** | El modo por defecto de Calico encapsula con IPIP (protocolo IP 4), y las ACL de Tailscale sin `proto` solo dejan pasar TCP, UDP e ICMP. Había que cambiar Calico a VXLAN. |
-| MTU a mano | Calico necesitaba que se le fijara el MTU para el túnel de Tailscale. |
+| Se usó en clase | El equipo ya lo conocía y es sencillo: un pod pequeño por nodo |
+| Encapsulado | **VXLAN por UDP 8472**. Las reglas de Tailscale dejan pasar TCP, UDP e ICMP, así que el tráfico entre pods de distintos nodos pasa sin cambios |
+| Interfaz | Se le indica `--iface=tailscale0` para que use la red de Tailscale y no la LAN de cada máquina (11.2) |
+| MTU | Lo calcula solo a partir de `tailscale0`: 1280 − 50 de VXLAN = **1230**, porque el tráfico de los pods va dentro de WireGuard. El playbook 03 lo verifica |
+| Lo que no hace | No aplica **NetworkPolicy** (reglas de firewall entre pods). El proyecto no la pide; está en las mejoras siguientes |
 
-Calico se podía hacer funcionar, pero con **tres ajustes delicados** que habría
-que explicar y mantener.
-
-### 11.2 Por qué Flannel
-
-| | Flannel | Calico |
-|---|---|---|
-| Se usó en clase | ✅ | ❌ |
-| Encapsulado | **VXLAN por UDP 8472**, que las ACL de Tailscale sí dejan pasar | IPIP por defecto (bloqueado) |
-| MTU | **Lo calcula solo** a partir de `tailscale0` | Hay que fijarlo |
-| Marcas de netfilter | No las usa | Chocan con las de Tailscale |
-| Consumo | Un pod pequeño por nodo | Operator + calico-node + typha |
-| **NetworkPolicy** | ❌ no la aplica | ✅ |
-
-Lo único que se pierde es **NetworkPolicy** (reglas de firewall entre pods). El
-proyecto no la pide. En producción, con políticas de red, se usaría Calico con
-los ajustes de 11.1.
-
-### 11.3 Cómo quedó Flannel
+### 11.2 Cómo quedó Flannel
 
 - Manifiesto oficial de **v0.28.10**, con dos cambios: la red `10.244.0.0/16` y el argumento **`--iface=tailscale0`**. Sin ese argumento, Flannel usaría la interfaz de la ruta por defecto (la LAN), y los nodos de la laptop y de Proxmox no se verían.
 - Cada nodo recibe una subred `/24` para sus pods:
@@ -795,8 +772,8 @@ cd ~/k8s-boletera-flannel && ansible-playbook site.yml     # sin sudo
 | sysctl: `ip_forward`, `bridge-nf-call-iptables` | Que el nodo enrute el tráfico de pods y kube-proxy lo vea. |
 | sysctl: `vm.max_map_count=262144` | **OpenSearch no arranca** con el valor por defecto (65530). |
 | sysctl: `fs.inotify.*` | Fluent Bit y muchos pods vigilando archivos de log. |
-| SELinux en **permissive** | Igual que el clúster de clase; evita bloqueos con los volúmenes NFS y `local-path`. |
-| NetworkManager no toca `cni0`, `flannel.1`, `veth*` | Sección 11.3. |
+| SELinux en **permissive** | Igual que en las clases; evita bloqueos con los volúmenes NFS y `local-path`. |
+| NetworkManager no toca `cni0`, `flannel.1`, `veth*` | Sección 11.2. |
 | firewalld: zonas `trusted` y puerto 41641/udp | Secciones 9.4 y 9.5. |
 | containerd **2.4.2** del repositorio de Docker | El `config.toml` que trae deshabilita el plugin CRI; se regenera el de por defecto y se pone `SystemdCgroup = true`, para que containerd y el kubelet usen el mismo administrador de cgroups (systemd). |
 | containerd: **espejo de Docker Hub** (`mirror.gcr.io`) | Las imágenes de Docker Hub se piden primero al espejo de Google y, si falla, a Docker Hub. Ver la sección 15.1. |
@@ -976,9 +953,9 @@ corren la primera vez (`kubeadm init`, `join`, formatear el disco NFS).
 
 | # | Síntoma | Causa | Solución |
 |---|---|---|---|
-| 1 | Worker del clúster de clase arranca en modo de emergencia | Se borró la partición de swap, pero GRUB aún la pedía (`resume=`, `rd.lvm.lv=.../swap`) | Quitar esos argumentos con `grubby`. En el clúster nuevo, instalar sin swap desde el principio. |
-| 2 | El paquete original con Calico no habría instalado | Faltaban las CRDs, había un valor mal escrito y Calico choca con Tailscale | Cambiar a Flannel (sección 11). |
-| 3 | El paquete original tenía otros errores | `sudo ansible-playbook` (llave de root), sin sudo sin contraseña, disco `/dev/sdb` en vez de NVMe, NFS exportado a toda la tailnet, versiones sin fijar, filtros `jsonpath` que Ansible rompía al quitar las comillas | Corregidos en el paquete actual y comprobados en el clúster de clase antes de usarlos. |
+| 1 | Un nodo arranca en modo de emergencia al quitarle la swap | Se borró la partición de swap, pero GRUB aún la pedía (`resume=`, `rd.lvm.lv=.../swap`) | Quitar esos argumentos con `grubby`. En este clúster, instalar sin swap desde el principio (sección 5). |
+| 2 | La red de pods del paquete original no habría instalado | Le faltaban definiciones (CRDs) y tenía un valor mal escrito | Instalar Flannel, configurado para Tailscale (sección 11). |
+| 3 | El paquete original tenía otros errores | `sudo ansible-playbook` (llave de root), sin sudo sin contraseña, disco `/dev/sdb` en vez de NVMe, NFS exportado a toda la tailnet, versiones sin fijar, filtros `jsonpath` que Ansible rompía al quitar las comillas | Corregidos en el paquete actual y comprobados antes de usarlos. |
 | 4 | `Fatal glibc error: CPU does not support x86-64-v3` en Proxmox | Tipo de CPU por defecto de Proxmox | CPU tipo `host` (sección 7). |
 | 5 | Los DNS del proveedor caen en el rango de Tailscale | izzi usa DNS en `100.64.0.0/10` | DNS fijos 1.1.1.1 / 8.8.8.8 en w2 y w3 (sección 10). |
 | 6 | El hostname se perdía al reiniciar | Se usó `hostname`, que solo cambia el nombre hasta el siguiente arranque | `hostnamectl set-hostname`, que ya hace el script 00. |

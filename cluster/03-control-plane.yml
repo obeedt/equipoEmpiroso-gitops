@@ -100,10 +100,9 @@
             mode: "0755"
 
     # ── Flannel: VXLAN por tailscale0 ─────────────────────────────────
-    # Es el CNI que se usó en la clase. Comparado con Calico sobre Tailscale:
+    # Es el CNI que se usó en las clases. Sobre Tailscale:
     #  - VXLAN va por UDP 8472, que las ACL de Tailscale sí dejan pasar.
-    #  - Calcula solo el MTU de los pods a partir de tailscale0.
-    #  - No usa las marcas de netfilter en las que Calico choca con Tailscale.
+    #  - Calcula solo el MTU de los pods a partir de tailscale0 (1230).
     #  - No aplica NetworkPolicy (el proyecto no la pide).
     - name: Manifiesto de Flannel {{ flannel_version }} (con --iface={{ ts_iface }})
       ansible.builtin.template:
