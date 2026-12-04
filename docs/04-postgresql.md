@@ -295,6 +295,12 @@ cada sección conserva lugares disponibles, como en una venta real.
 |---|---|
 | Los Bukis (96 %) y Humbe (92 %) | La **alerta de negocio** (más del 90 % vendido) ya está activa desde el inicio. |
 | **Siddhartha, Lunario (89.8 %)** | **Demo en vivo:** comprar 4 boletos lo pasa a 90.2 % y dispara la alerta frente al profesor. |
+| Julieta Venegas, Teatro Diana (89.9 %) | **Respaldo** por si la compra de Siddhartha falla: 4 boletos la pasan a 90.06 %. |
+
+Julieta Venegas (evento 14) se subió a 89.9 % el 3 de diciembre, con pedidos de
+ejemplo de 2 boletos agregados directo a la base que ya corre (es la misma y
+única base; los scripts de inicio no cambiaron). Si se borrara el volumen,
+volvería a su porcentaje original.
 
 ---
 
