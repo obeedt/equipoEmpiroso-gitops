@@ -14,10 +14,10 @@ máquina (por ejemplo, la laptop de un compañero) sin rehacer el clúster.
 
 | Nodo   | Dónde           | vCPU | RAM    | Disco                               | Rol (`boletera_roles`)        |
 |--------|-----------------|------|--------|-------------------------------------|-------------------------------|
-| k8s-cp | Laptop (VMware) | 2    | 3.5 GB | 30 GB + **2º disco de 20 GB (NFS)** | control plane + servidor NFS  |
-| k8s-w1 | Laptop (VMware) | 2    | 4.5 GB | 40 GB, sin swap                     | `app`                         |
-| k8s-w2 | Proxmox (VM)    | 2    | 5 GB   | 50 GB, sin swap                     | `logs`                        |
-| k8s-w3 | Proxmox (VM)    | 2    | 5 GB   | 50 GB, sin swap                     | `metricas`                    |
+| k8s-cp | Laptop (VMware) | 2    | 3.5 GB | 25 GB + **2º disco de 20 GB (NFS)** | control plane + servidor NFS  |
+| k8s-w1 | Laptop (VMware) | 2    | 4.5 GB | 35 GB, sin swap                     | `app`                         |
+| k8s-w2 | Proxmox (VM)    | 2    | 5 GB   | 40 GB, sin swap                     | `logs`                        |
+| k8s-w3 | Proxmox (VM)    | 2    | 5 GB   | 40 GB, sin swap                     | `metricas`                    |
 
 Todos con Rocky Linux 10.2, containerd 2.4.2, Kubernetes 1.37.2 y Flannel v0.28.10.
 
@@ -91,7 +91,7 @@ por la interfaz `tailscale0` (`--iface`). Consume poco: un pod por nodo.
 2. **VMs en Proxmox (k8s-w2 y k8s-w3):** tipo de CPU **`host`** (Rocky 10
    exige x86-64-v3; con el tipo por defecto el instalador muere con
    `Fatal glibc error: CPU does not support x86-64-v3`), 2 cores, memoria fija
-   de 5120 MiB con **ballooning desactivado**, disco VirtIO SCSI de 50 GB, red
+   de 5120 MiB con **ballooning desactivado**, disco VirtIO SCSI de 40 GB, red
    en el bridge con salida a internet (no la red interna de OPNsense) y
    "Start at boot". Deben ser **VMs**, no contenedores LXC.
 3. **Control plane:** agrégale un segundo disco virtual de 20 GB en VMware.
