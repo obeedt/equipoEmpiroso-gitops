@@ -9,6 +9,9 @@ este repositorio y lo aplica al clúster**: ningún cambio se hace con
 El código de los microservicios y el pipeline de Tekton están en
 [equipoEmpiroso-app](https://github.com/obeedt/equipoEmpiroso-app).
 
+- **Presentación** (PDF): [docs/TicketMK-presentacion.pdf](docs/TicketMK-presentacion.pdf)
+- **Video de respaldo** de la demo (máx. 5 min): https://youtu.be/t2e1Gv1_G2w
+
 ## Arquitectura
 
 ```mermaid

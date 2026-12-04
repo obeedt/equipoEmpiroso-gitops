@@ -38,5 +38,5 @@ Misma estructura en todas las etapas, para que se puedan comparar y revisar:
 - **[evidencias/](evidencias/)**: capturas y archivos que muestran que cada parte funciona.
 - **Diagrama de arquitectura**, **tabla de versiones** y **cómo reproducir** todo:
   en el [README principal](../README.md).
-- **Presentación** final en PDF (pendiente).
-- Enlace al **video de respaldo** de la demo (pendiente).
+- **Presentación** final en PDF: [TicketMK-presentacion.pdf](TicketMK-presentacion.pdf).
+- **Video de respaldo** de la demo (máx. 5 min, sin voz): https://youtu.be/t2e1Gv1_G2w
