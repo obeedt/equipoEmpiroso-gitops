@@ -18,7 +18,7 @@ resources:
 # Tekton cambia esta línea en cada build; Argo CD despliega el cambio.
 images:
   - name: docker.io/obeedt/devops-frontend
-    newTag: 13c3514
+    newTag: beaa67a
 
 # Configuración en config.env. El nombre del ConfigMap lleva un sufijo con el
 # hash de su contenido y Kustomize lo pone en el Deployment: cambiar un valor
